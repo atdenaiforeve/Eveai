@@ -44,7 +44,7 @@ button,textarea{font:inherit;color:inherit}
 .message.user .message-content{background:var(--user-bubble,#303030);border:1px solid var(--bubble-border,#3c3c3c)}
 .message.operator .message-content{padding:11px 16px;background:var(--eve-bubble,rgba(48,48,48,.82));border:1px solid var(--bubble-border,#3c3c3c);border-radius:20px}
 .message-label{font-size:11px;color:var(--muted);margin-bottom:5px}
-.message-text{font-size:15px;line-height:1.65}
+.message-text{font-size:var(--chat-text-size,15px);line-height:1.65}.chat.comfort-soft .message-content{background-color:rgba(38,38,38,.94)!important;border-color:#555!important}.chat.reading-wide .message-content{max-width:min(90%,720px)}
 .composer-area{flex:0 0 auto;padding:12px 20px 20px;background:linear-gradient(180deg,rgba(33,33,33,0),#212121 22%)}
 .composer{width:min(780px,100%);margin:0 auto;background:#2f2f2f;border:1px solid #555;border-radius:26px;display:flex;align-items:flex-end;gap:10px;padding:9px 10px 9px 18px;box-shadow:0 3px 18px #0002}
 .composer:focus-within{border-color:#777}
@@ -56,7 +56,7 @@ button,textarea{font:inherit;color:inherit}
 @media(max-width:600px){.topbar{padding:0 12px;gap:8px}.header-tools{gap:7px}.updates summary{padding:6px 8px}.status{font-size:0;gap:0}.status-dot{width:8px;height:8px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
 .time-divider{text-align:center;color:#929292;font-size:11px;margin:2px 0;padding:8px 0;display:flex;align-items:center;gap:12px}.time-divider:before,.time-divider:after{content:"";height:1px;background:#444;flex:1}
 
-.background-settings{position:relative}
+.appearance-settings{position:relative}.appearance-settings summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap}.appearance-panel{position:absolute;z-index:7;top:calc(100% + 12px);right:0;width:min(290px,calc(100vw - 28px));padding:15px;border:1px solid #484848;border-radius:16px;background:#292929;box-shadow:0 12px 36px #0008}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:12px;color:#ddd}.setting-row input{width:115px;accent-color:#eee}.setting-row select{max-width:130px;background:#343434;color:#eee;border:1px solid #555;border-radius:8px;padding:6px}.pinned-panel{display:none;margin:0 0 22px;padding:12px;border:1px solid #555;border-radius:14px;background:#252525}.pinned-panel.has-items{display:block}.pinned-heading{font-size:11px;color:#bbb;letter-spacing:.08em;margin-bottom:8px}.pinned-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #3d3d3d;font-size:12px}.pinned-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pinned-item button,.pin-message{border:1px solid #555;border-radius:8px;background:#343434;color:#ddd;padding:4px 7px;font-size:10px;cursor:pointer}.message-tools{display:flex;justify-content:flex-end;margin-top:7px}.background-settings{position:relative}
 .background-settings summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap;user-select:none}
 .background-settings summary::-webkit-details-marker{display:none}
 .background-settings summary:hover,.background-settings[open] summary{background:#303030;border-color:#666}
@@ -82,7 +82,7 @@ button,textarea{font:inherit;color:inherit}
  <div class="brand">Eve</div>
  <div class="header-tools">
   <details class="updates">
-   <summary aria-label="What's new">Updates <span class="updates-count">3</span></summary>
+   <summary aria-label="What's new">Updates <span class="updates-count">4</span></summary>
    <section class="updates-panel" aria-label="Eveai updates">
     <div class="updates-heading">What's new</div>
     <article class="update-entry">
@@ -102,10 +102,12 @@ button,textarea{font:inherit;color:inherit}
      <h2>Background-matched chat bubbles</h2>
      <p>Chat bubble colours now automatically adapt to the selected preset or the colours sampled from Eve’s uploaded background, while keeping message text readable.</p>
     </article>
+    <article class="update-entry" style="margin-top:10px"><div class="update-meta"><span>CHAT CONTROLS</span><time datetime="2026-12-21T23:04:00+08:00">21 December 2026 · 11:04 pm AWST</time></div><h2>Pinned messages and appearance settings</h2><p>Eve can pin important messages and adjust text size, message spacing and reading comfort.</p></article>
     <div class="updates-foot">Times are shown in your device's local time zone.</div>
    </section>
   </details>
 
+  <details class="appearance-settings" id="appearanceSettings"><summary>Appearance</summary><section class="appearance-panel" aria-label="Chat appearance settings"><div class="background-title">Reading preferences</div><label class="setting-row">Text size <input id="textSize" type="range" min="13" max="20" value="15"></label><label class="setting-row">Message spacing <select id="messageSpacing"><option value="16">Compact</option><option value="25" selected>Comfortable</option><option value="36">Relaxed</option></select></label><label class="setting-row">Reading comfort <select id="readingComfort"><option value="normal" selected>Standard</option><option value="wide">Wider messages</option><option value="soft">Softer contrast</option></select></label><button class="background-reset" id="resetAppearance" type="button">Reset appearance</button></section></details>
   <details class="background-settings" id="backgroundSettings">
    <summary>Background</summary>
    <section class="background-panel" aria-label="Choose chat background">
@@ -131,7 +133,7 @@ button,textarea{font:inherit;color:inherit}
   <h1>What would you like to talk about?</h1>
   <p>Start a conversation with Eve.</p>
  </div>
- <div class="message-list" id="messages"></div>
+ <section class="pinned-panel" id="pinnedPanel"><div class="pinned-heading">PINNED MESSAGES</div><div id="pinnedList"></div></section><div class="message-list" id="messages"></div>
 </main>
 <footer class="composer-area">
  <form class="composer" id="form">
@@ -155,7 +157,7 @@ let reconnectTimer=null;
 let reconnectDelay=1000;
 let manuallyClosed=false;
 const MAX_RECONNECT_DELAY=30000;
-const seen=new Set();let lastRenderedTimestamp=0;const QUEUE_KEY="phantom.pending.recipient.v1";let pending=loadQueue();function loadQueue(){try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]")}catch{return []}}function saveQueue(){try{localStorage.setItem(QUEUE_KEY,JSON.stringify(pending))}catch{}}function queueMessage(text){pending.push({clientMessageId:crypto.randomUUID(),text,createdAt:Date.now()});saveQueue();deliverPending()}function deliverPending(){if(socket&&socket.readyState===WebSocket.OPEN)for(const x of pending)socket.send(JSON.stringify({type:"message",text:x.text,clientMessageId:x.clientMessageId}))}function fmt(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}function day(ts){const d=new Date(ts),t=new Date(),y=new Date();y.setDate(t.getDate()-1);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([],{day:"numeric",month:"long",year:d.getFullYear()!==t.getFullYear()?"numeric":undefined})}function divider(s){const x=document.createElement("div");x.className="time-divider";x.textContent=s;messages.append(x)}
+const seen=new Set();let lastRenderedTimestamp=0;const PIN_KEY="eveai.pinned.v1";let pinned=loadPinned();function loadPinned(){try{return JSON.parse(localStorage.getItem(PIN_KEY)||"[]")}catch{return []}}function savePinned(){try{localStorage.setItem(PIN_KEY,JSON.stringify(pinned))}catch{}}const QUEUE_KEY="phantom.pending.recipient.v1";let pending=loadQueue();function loadQueue(){try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]")}catch{return []}}function saveQueue(){try{localStorage.setItem(QUEUE_KEY,JSON.stringify(pending))}catch{}}function queueMessage(text){pending.push({clientMessageId:crypto.randomUUID(),text,createdAt:Date.now()});saveQueue();deliverPending()}function deliverPending(){if(socket&&socket.readyState===WebSocket.OPEN)for(const x of pending)socket.send(JSON.stringify({type:"message",text:x.text,clientMessageId:x.clientMessageId}))}function fmt(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}function day(ts){const d=new Date(ts),t=new Date(),y=new Date();y.setDate(t.getDate()-1);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([],{day:"numeric",month:"long",year:d.getFullYear()!==t.getFullYear()?"numeric":undefined})}function divider(s){const x=document.createElement("div");x.className="time-divider";x.textContent=s;messages.append(x)}
 function updateSendState(){
  send.disabled=!input.value.trim();
 }
@@ -169,13 +171,14 @@ function scheduleReconnect(){
  },reconnectDelay);
  reconnectDelay=Math.min(reconnectDelay*2,MAX_RECONNECT_DELAY);
 }
+function renderPinned(){const panel=document.getElementById("pinnedPanel"),list=document.getElementById("pinnedList");list.replaceChildren();panel.classList.toggle("has-items",pinned.length>0);pinned.forEach(item=>{const row=document.createElement("div");row.className="pinned-item";const text=document.createElement("span");text.textContent=item.text;const unpin=document.createElement("button");unpin.textContent="Unpin";unpin.addEventListener("click",()=>{pinned=pinned.filter(x=>x.id!==item.id);savePinned();renderPinned();renderMessagesPinStates()});row.append(text,unpin);list.append(row)})}function renderMessagesPinStates(){messages.querySelectorAll(".message").forEach(row=>{const button=row.querySelector(".pin-message");if(button)button.textContent=pinned.some(x=>x.id===row.dataset.messageId)?"Unpin":"Pin"})}
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  seen.add(item.id);
  welcome.style.display="none";
  if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
  const row=document.createElement("article");
- row.className="message "+(item.role==="recipient"?"user":"operator");
+ row.className="message "+(item.role==="recipient"?"user":"operator");row.dataset.messageId=item.id;
  const content=document.createElement("div");
  content.className="message-content";
  const label=document.createElement("div");
@@ -185,6 +188,7 @@ function renderMessage(item){
  body.className="message-text";
  body.textContent=item.text;
  content.append(label,body);
+ const tools=document.createElement("div");tools.className="message-tools";const pin=document.createElement("button");pin.className="pin-message";pin.type="button";pin.textContent=pinned.some(x=>x.id===item.id)?"Unpin":"Pin";pin.addEventListener("click",()=>{if(pinned.some(x=>x.id===item.id))pinned=pinned.filter(x=>x.id!==item.id);else pinned.unshift({id:item.id,text:item.text,role:item.role,timestamp:item.timestamp});savePinned();renderPinned();renderMessagesPinStates()});tools.append(pin);content.append(tools);
  row.append(content);
  messages.append(row);
  chat.scrollTop=chat.scrollHeight;
@@ -370,7 +374,11 @@ backgroundSettings.addEventListener("toggle",()=>{
  if(backgroundSettings.open)document.getElementById("updates")?.removeAttribute("open");
 });
 loadBackground();
-
+renderPinned();
+const appearanceKey="eveai.appearance.v1";const appearanceSettings=document.getElementById("appearanceSettings");const textSize=document.getElementById("textSize"),messageSpacing=document.getElementById("messageSpacing"),readingComfort=document.getElementById("readingComfort");
+function applyAppearance(save=true){document.documentElement.style.setProperty("--chat-text-size",textSize.value+"px");messages.style.gap=messageSpacing.value+"px";chat.classList.toggle("reading-wide",readingComfort.value==="wide");chat.classList.toggle("comfort-soft",readingComfort.value==="soft");if(save){try{localStorage.setItem(appearanceKey,JSON.stringify({textSize:textSize.value,messageSpacing:messageSpacing.value,readingComfort:readingComfort.value}))}catch{}}}
+try{const a=JSON.parse(localStorage.getItem(appearanceKey)||"null");if(a){textSize.value=a.textSize||15;messageSpacing.value=a.messageSpacing||25;readingComfort.value=a.readingComfort||"normal"}}catch{}[textSize,messageSpacing,readingComfort].forEach(el=>el.addEventListener("input",()=>applyAppearance()));document.getElementById("resetAppearance").addEventListener("click",()=>{textSize.value=15;messageSpacing.value=25;readingComfort.value="normal";applyAppearance()});applyAppearance(false);
+appearanceSettings.addEventListener("toggle",()=>{if(appearanceSettings.open){backgroundSettings.removeAttribute("open");document.querySelector(".updates")?.removeAttribute("open")}});
 connect();
 </script>
 </body>
