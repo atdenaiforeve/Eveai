@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#212121">
+<title>Eve AI</title>
+<style>
+:root{color-scheme:dark;--bg:#212121;--panel:#2f2f2f;--panel-hover:#3a3a3a;--text:#ececec;--muted:#a1a1a1;--line:#444;--accent:#fff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,textarea{font:inherit;color:inherit}
+.shell{height:100dvh;display:flex;flex-direction:column;min-height:0}
+.topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;padding:0 22px;border-bottom:1px solid #303030;background:#212121;gap:12px}
+.brand-mark{height:30px;width:30px;border:1px solid #777;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.brand{font-weight:650;font-size:15px;letter-spacing:.1px}
+.status{margin-left:auto;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#777}
+.status[data-state="online"] .status-dot{background:#48bd83}
+.chat{width:min(780px,100%);margin:0 auto;flex:1;min-height:0;overflow-y:auto;padding:34px 22px 28px;scroll-behavior:smooth}
+.welcome{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 0 80px}
+.welcome-mark{width:54px;height:54px;border-radius:18px;border:1px solid #555;display:grid;place-items:center;font-size:24px;margin-bottom:20px}
+.welcome h1{font-size:26px;font-weight:600;margin:0 0 8px;letter-spacing:-.6px}
+.welcome p{margin:0;color:var(--muted);font-size:14px}
+.message-list{display:flex;flex-direction:column;gap:25px}
+.message{display:flex;gap:13px;align-items:flex-start;max-width:100%}
+.message.user{justify-content:flex-end}
+.message-content{max-width:min(78%,620px);padding:11px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user .message-content{background:#303030;border:1px solid #3c3c3c}
+.message.operator .message-content{padding-left:0;padding-right:0;background:transparent}
+.message-label{font-size:11px;color:var(--muted);margin-bottom:5px}
+.message-text{font-size:15px;line-height:1.65}
+.composer-area{flex:0 0 auto;padding:12px 20px 20px;background:linear-gradient(180deg,rgba(33,33,33,0),#212121 22%)}
+.composer{width:min(780px,100%);margin:0 auto;background:#2f2f2f;border:1px solid #555;border-radius:26px;display:flex;align-items:flex-end;gap:10px;padding:9px 10px 9px 18px;box-shadow:0 3px 18px #0002}
+.composer:focus-within{border-color:#777}
+.composer textarea{display:block;flex:1;width:100%;min-width:0;min-height:28px;max-height:150px;resize:none;overflow-y:auto;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;background-color:transparent!important;color:#ececec!important;-webkit-text-fill-color:#ececec;appearance:none;-webkit-appearance:none;padding:5px 0;line-height:1.5}
+.composer textarea::placeholder{color:#a1a1a1;opacity:1}
+.send{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:#f0f0f0;color:#202020;font-size:21px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.send:disabled{background:#555;color:#999;cursor:default}
+.disclosure{text-align:center;color:#999;font-size:11px;margin:10px auto 0;max-width:720px}
+@media(max-width:600px){.topbar{padding:0 16px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+ <div class="brand-mark">E</div>
+ <div class="brand">Eve AI</div>
+ <div class="status" id="status" data-state="offline"><i class="status-dot"></i><span>Connecting…</span></div>
+</header>
+<main class="chat" id="chat" aria-live="polite">
+ <div class="welcome" id="welcome">
+  <div class="welcome-mark">E</div>
+  <h1>What would you like to talk about?</h1>
+  <p>Start a conversation with Eve AI.</p>
+ </div>
+ <div class="message-list" id="messages"></div>
+</main>
+<footer class="composer-area">
+ <form class="composer" id="form">
+  <textarea id="input" rows="1" maxlength="2000" placeholder="Message Eve AI" aria-label="Message Eve AI"></textarea>
+  <button class="send" id="send" type="submit" aria-label="Send message" disabled>↑</button>
+ </form>
+ <div class="disclosure">Eve AI is a human-operated chat experience. Replies are written by the operator.</div>
+</footer>
+</div>
+<script>
+const RELAY_URL="wss://phantom-relay.pagey101212.workers.dev/ws";
+const chat=document.getElementById("chat");
+const messages=document.getElementById("messages");
+const welcome=document.getElementById("welcome");
+const input=document.getElementById("input");
+const send=document.getElementById("send");
+const status=document.getElementById("status");
+const statusText=status.querySelector("span");
+const form=document.getElementById("form");
+let socket;
+const seen=new Set();
+function renderMessage(item){
+ if(!item||!item.id||seen.has(item.id))return;
+ seen.add(item.id);
+ welcome.style.display="none";
+ const row=document.createElement("article");
+ row.className="message "+(item.role==="recipient"?"user":"operator");
+ const content=document.createElement("div");
+ content.className="message-content";
+ const label=document.createElement("div");
+ label.className="message-label";
+ label.textContent=item.role==="recipient"?"You":"Eve AI";
+ const body=document.createElement("div");
+ body.className="message-text";
+ body.textContent=item.text;
+ content.append(label,body);
+ row.append(content);
+ messages.append(row);
+ chat.scrollTop=chat.scrollHeight;
+}
+function setStatus(label,online){
+ statusText.textContent=label;
+ status.dataset.state=online?"online":"offline";
+}
+function connect(){
+ socket=new WebSocket(RELAY_URL,"phantom.recipient.v1");
+ socket.addEventListener("open",()=>{setStatus("Connected",true);send.disabled=false;});
+ socket.addEventListener("message",event=>{
+  let data;try{data=JSON.parse(event.data)}catch{return}
+  if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);chat.scrollTop=chat.scrollHeight}
+  if(data.type==="message")renderMessage(data.message);
+  if(data.type==="presence")setStatus(data.operator?"Operator online":"Waiting for operator",!!data.operator);
+ });
+ socket.addEventListener("close",()=>{setStatus("Disconnected",false);send.disabled=true;});
+ socket.addEventListener("error",()=>{setStatus("Connection error",false);send.disabled=true;});
+}
+form.addEventListener("submit",event=>{
+ event.preventDefault();
+ const text=input.value.trim();
+ if(!text||!socket||socket.readyState!==WebSocket.OPEN)return;
+ socket.send(JSON.stringify({type:"message",text}));
+ input.value="";
+ input.style.height="28px";
+});
+input.addEventListener("input",()=>{
+ input.style.height="auto";
+ input.style.height=Math.min(input.scrollHeight,150)+"px";
+ send.disabled=!(input.value.trim()&&socket&&socket.readyState===WebSocket.OPEN);
+});
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}
+});
+connect();
+</script>
+</body>
+</html>
