@@ -76,7 +76,24 @@ const status=document.getElementById("status");
 const statusText=status.querySelector("span");
 const form=document.getElementById("form");
 let socket;
+let reconnectTimer=null;
+let reconnectDelay=1000;
+let manuallyClosed=false;
+const MAX_RECONNECT_DELAY=30000;
 const seen=new Set();
+function updateSendState(){
+ updateSendState();
+}
+function scheduleReconnect(){
+ if(manuallyClosed||reconnectTimer)return;
+ setStatus("Reconnecting…",false);
+ updateSendState();
+ reconnectTimer=setTimeout(()=>{
+  reconnectTimer=null;
+  connect();
+ },reconnectDelay);
+ reconnectDelay=Math.min(reconnectDelay*2,MAX_RECONNECT_DELAY);
+}
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  seen.add(item.id);
@@ -101,16 +118,38 @@ function setStatus(label,online){
  status.dataset.state=online?"online":"offline";
 }
 function connect(){
- socket=new WebSocket(RELAY_URL,"phantom.recipient.v1");
- socket.addEventListener("open",()=>{setStatus("Connected",true);send.disabled=false;});
- socket.addEventListener("message",event=>{
+ if(manuallyClosed)return;
+ if(socket&&(socket.readyState===WebSocket.CONNECTING||socket.readyState===WebSocket.OPEN))return;
+ setStatus("Connecting…",false);
+ updateSendState();
+ let current;
+ try{current=new WebSocket(RELAY_URL,"phantom.recipient.v1");}
+ catch(error){scheduleReconnect();return;}
+ socket=current;
+ current.addEventListener("open",()=>{
+  if(socket!==current)return;
+  reconnectDelay=1000;
+  setStatus("Connected",true);
+  updateSendState();
+ });
+ current.addEventListener("message",event=>{
+  if(socket!==current)return;
   let data;try{data=JSON.parse(event.data)}catch{return}
   if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);chat.scrollTop=chat.scrollHeight}
   if(data.type==="message")renderMessage(data.message);
   if(data.type==="presence")setStatus(data.operator?"Operator online":"Waiting for operator",!!data.operator);
  });
- socket.addEventListener("close",()=>{setStatus("Disconnected",false);send.disabled=true;});
- socket.addEventListener("error",()=>{setStatus("Connection error",false);send.disabled=true;});
+ current.addEventListener("close",()=>{
+  if(socket!==current)return;
+  socket=null;
+  scheduleReconnect();
+ });
+ current.addEventListener("error",()=>{
+  if(socket!==current)return;
+  setStatus("Connection issue — retrying",false);
+  updateSendState();
+  // The close event schedules the retry.
+ });
 }
 form.addEventListener("submit",event=>{
  event.preventDefault();
