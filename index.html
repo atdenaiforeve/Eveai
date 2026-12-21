@@ -15,7 +15,21 @@ button,textarea{font:inherit;color:inherit}
 .topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;padding:0 22px;border-bottom:1px solid #303030;background:#212121;gap:12px}
 .brand-mark{height:30px;width:30px;border:1px solid #777;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
 .brand{font-weight:650;font-size:15px;letter-spacing:.1px}
-.status{margin-left:auto;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px}
+.header-tools{display:flex;align-items:center;gap:12px;margin-left:auto;min-width:0}
+.local-clock{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.updates{position:relative}
+.updates summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap;user-select:none}
+.updates summary::-webkit-details-marker{display:none}
+.updates summary:hover,.updates[open] summary{background:#303030;border-color:#666}
+.updates-count{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:4px;padding:0 4px;border-radius:9px;background:#e8e8e8;color:#222;font-size:10px;font-weight:700}
+.updates-panel{position:absolute;z-index:5;top:calc(100% + 12px);right:0;width:min(330px,calc(100vw - 28px));padding:16px;border:1px solid #484848;border-radius:16px;background:#292929;box-shadow:0 12px 36px #0008}
+.updates-heading{font-size:14px;font-weight:650;margin-bottom:14px}
+.update-entry{padding:12px;border:1px solid #414141;border-radius:12px;background:#303030}
+.update-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;color:#a1a1a1;font-size:9px;letter-spacing:.5px}
+.update-entry h2{margin:9px 0 5px;font-size:14px;font-weight:600}
+.update-entry p{margin:0;color:#bcbcbc;font-size:12px;line-height:1.5}
+.updates-foot{margin-top:12px;color:#858585;font-size:10px}
+.status{margin-left:0;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#777}
 .status[data-state="online"] .status-dot{background:#48bd83}
 .chat{width:min(780px,100%);margin:0 auto;flex:1;min-height:0;overflow-y:auto;padding:34px 22px 28px;scroll-behavior:smooth}
@@ -39,7 +53,7 @@ button,textarea{font:inherit;color:inherit}
 .send{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:#f0f0f0;color:#202020;font-size:21px;line-height:1;display:grid;place-items:center;cursor:pointer}
 .send:disabled{background:#555;color:#999;cursor:default}
 .disclosure{text-align:center;color:#999;font-size:11px;margin:10px auto 0;max-width:720px}
-@media(max-width:600px){.topbar{padding:0 16px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
+@media(max-width:600px){.topbar{padding:0 12px;gap:8px}.header-tools{gap:7px}.local-clock{font-size:10px}.updates summary{padding:6px 8px}.status{font-size:0;gap:0}.status-dot{width:8px;height:8px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
 .time-divider{text-align:center;color:#929292;font-size:11px;margin:2px 0;padding:8px 0;display:flex;align-items:center;gap:12px}.time-divider:before,.time-divider:after{content:"";height:1px;background:#444;flex:1}
 </style>
 </head>
@@ -48,6 +62,21 @@ button,textarea{font:inherit;color:inherit}
 <header class="topbar">
  <div class="brand-mark">E</div>
  <div class="brand">Eve</div>
+ <div class="header-tools">
+  <time class="local-clock" id="local-clock" aria-label="Local date and time"></time>
+  <details class="updates">
+   <summary aria-label="What's new">Updates <span class="updates-count">1</span></summary>
+   <section class="updates-panel" aria-label="Eveai updates">
+    <div class="updates-heading">What's new</div>
+    <article class="update-entry">
+     <div class="update-meta"><span>INTERFACE UPDATE</span><time datetime="2026-12-21">21 December 2026</time></div>
+     <h2>A cleaner Eveai</h2>
+     <p>Updated the chat header, added a live local date and clock, and introduced this updates list.</p>
+    </article>
+    <div class="updates-foot">Times are shown in your device's local time zone.</div>
+   </section>
+  </details>
+ </div>
  <div class="status" id="status" data-state="offline"><i class="status-dot"></i><span>Connecting…</span></div>
 </header>
 <main class="chat" id="chat" aria-live="polite">
@@ -74,7 +103,15 @@ const input=document.getElementById("input");
 const send=document.getElementById("send");
 const status=document.getElementById("status");
 const statusText=status.querySelector("span");
+const localClock=document.getElementById("local-clock");
 const form=document.getElementById("form");
+function updateLocalClock(){
+ const now=new Date();
+ localClock.textContent=now.toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+" · "+now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ localClock.dateTime=now.toISOString();
+}
+updateLocalClock();
+setInterval(updateLocalClock,1000);
 let socket;
 let reconnectTimer=null;
 let reconnectDelay=1000;
