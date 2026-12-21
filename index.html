@@ -55,6 +55,24 @@ button,textarea{font:inherit;color:inherit}
 .disclosure{text-align:center;color:#999;font-size:11px;margin:10px auto 0;max-width:720px}
 @media(max-width:600px){.topbar{padding:0 12px;gap:8px}.header-tools{gap:7px}.updates summary{padding:6px 8px}.status{font-size:0;gap:0}.status-dot{width:8px;height:8px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
 .time-divider{text-align:center;color:#929292;font-size:11px;margin:2px 0;padding:8px 0;display:flex;align-items:center;gap:12px}.time-divider:before,.time-divider:after{content:"";height:1px;background:#444;flex:1}
+
+.background-settings{position:relative}
+.background-settings summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap;user-select:none}
+.background-settings summary::-webkit-details-marker{display:none}
+.background-settings summary:hover,.background-settings[open] summary{background:#303030;border-color:#666}
+.background-panel{position:absolute;z-index:6;top:calc(100% + 12px);right:0;width:min(310px,calc(100vw - 28px));padding:15px;border:1px solid #484848;border-radius:16px;background:#292929;box-shadow:0 12px 36px #0008}
+.background-title{font-size:13px;font-weight:650;margin-bottom:12px}
+.background-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:13px}
+.background-choice{height:48px;border:2px solid #555;border-radius:10px;cursor:pointer}
+.background-choice[aria-pressed="true"]{border-color:#fff;outline:2px solid #888;outline-offset:1px}
+.background-choice:focus-visible,.background-upload:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.background-upload{display:block;width:100%;padding:10px;border:1px solid #555;border-radius:10px;background:#343434;text-align:center;font-size:12px;cursor:pointer}
+.background-reset{display:block;width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:#bbb;font-size:11px;cursor:pointer}
+.background-note{margin-top:10px;color:#929292;font-size:10px;line-height:1.45}
+#backgroundFile{display:none}
+.chat{background-color:#212121;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:local}
+@media(max-width:600px){.background-settings summary{padding:6px 8px}.header-tools{gap:6px}}
+
 </style>
 </head>
 <body>
@@ -73,6 +91,23 @@ button,textarea{font:inherit;color:inherit}
      <p>Refreshed Eveai’s interface and added the Updates panel, making it easier to see what has changed.</p>
     </article>
     <div class="updates-foot">Times are shown in your device's local time zone.</div>
+   </section>
+  </details>
+
+  <details class="background-settings" id="backgroundSettings">
+   <summary>Background</summary>
+   <section class="background-panel" aria-label="Choose chat background">
+    <div class="background-title">Choose a background</div>
+    <div class="background-choices">
+     <button class="background-choice" type="button" data-background="default" aria-label="Original dark" aria-pressed="true" style="background:#212121"></button>
+     <button class="background-choice" type="button" data-background="midnight" aria-label="Midnight blue" aria-pressed="false" style="background:linear-gradient(135deg,#101b38,#31466b)"></button>
+     <button class="background-choice" type="button" data-background="forest" aria-label="Forest green" aria-pressed="false" style="background:linear-gradient(135deg,#102b25,#426b55)"></button>
+     <button class="background-choice" type="button" data-background="sunset" aria-label="Sunset" aria-pressed="false" style="background:linear-gradient(135deg,#38213d,#9a594b)"></button>
+    </div>
+    <label class="background-upload" for="backgroundFile">Upload an image</label>
+    <input id="backgroundFile" type="file" accept="image/*">
+    <button class="background-reset" id="resetBackground" type="button">Reset to original background</button>
+    <div class="background-note">Your choice is saved on this device. Uploaded images stay on this device and are not sent to the chat.</div>
    </section>
   </details>
  </div>
@@ -203,6 +238,72 @@ input.addEventListener("keydown",event=>{
 window.addEventListener("online",()=>{if(!socket||socket.readyState!==WebSocket.OPEN)connect()});
 window.addEventListener("pageshow",()=>{if(!socket||socket.readyState===WebSocket.CLOSED)connect()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!socket||socket.readyState!==WebSocket.OPEN))connect()});
+
+const BACKGROUND_KEY="eveai.background.v1";
+const backgroundSettings=document.getElementById("backgroundSettings");
+const backgroundFile=document.getElementById("backgroundFile");
+const backgroundChoices=[...document.querySelectorAll(".background-choice")];
+const backgroundPresets={
+ default:"",
+ midnight:"linear-gradient(135deg,#101b38,#31466b)",
+ forest:"linear-gradient(135deg,#102b25,#426b55)",
+ sunset:"linear-gradient(135deg,#38213d,#9a594b)"
+};
+function setBackground(kind,value){
+ if(kind==="image"&&value){
+  chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.68),rgba(18,18,18,.68)),url("'+value+'")';
+ }else if(kind!=="default"&&backgroundPresets[kind]){
+  chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.34),rgba(18,18,18,.34)),'+backgroundPresets[kind];
+ }else{
+  chat.style.backgroundImage="none";
+  kind="default";
+ }
+ backgroundChoices.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.background===kind)));
+ try{localStorage.setItem(BACKGROUND_KEY,JSON.stringify({kind,value:kind==="image"?value:""}));}catch(error){/* Storage may be unavailable. */}
+}
+function loadBackground(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BACKGROUND_KEY)||"null");
+  if(saved&&saved.kind==="image"&&saved.value){setBackground("image",saved.value);return;}
+  if(saved&&backgroundPresets[saved.kind]!==undefined)setBackground(saved.kind);
+ }catch(error){/* Use the original background if saved data is unavailable. */}
+}
+backgroundChoices.forEach(button=>button.addEventListener("click",()=>{
+ setBackground(button.dataset.background);
+}));
+backgroundFile.addEventListener("change",()=>{
+ const file=backgroundFile.files&&backgroundFile.files[0];
+ if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please choose an image file.");backgroundFile.value="";return;}
+ if(file.size>8*1024*1024){alert("That image is over 8 MB. Please choose a smaller image.");backgroundFile.value="";return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas");
+   const scale=Math.min(1,1600/Math.max(img.width,img.height));
+   canvas.width=Math.max(1,Math.round(img.width*scale));
+   canvas.height=Math.max(1,Math.round(img.height*scale));
+   const ctx=canvas.getContext("2d");
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   const compressed=canvas.toDataURL("image/jpeg",.78);
+   try{localStorage.setItem(BACKGROUND_KEY,JSON.stringify({kind:"image",value:compressed}));setBackground("image",compressed);}
+   catch(error){alert("This image could not be saved on this device. Try a smaller image.");}
+  };
+  img.onerror=()=>alert("That image could not be opened. Please try another one.");
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+});
+document.getElementById("resetBackground").addEventListener("click",()=>{
+ backgroundFile.value="";
+ setBackground("default");
+});
+backgroundSettings.addEventListener("toggle",()=>{
+ if(backgroundSettings.open)document.getElementById("updates")?.removeAttribute("open");
+});
+loadBackground();
+
 connect();
 </script>
 </body>
