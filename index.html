@@ -108,6 +108,9 @@ button,textarea{font:inherit;color:inherit}
  cursor:pointer;
 }
 .updates-panel .updates-heading,.appearance-panel .background-title,.background-panel .background-title{clear:both}
+body.menu-open{overflow:hidden;overscroll-behavior:none}
+.updates-panel> :not(.panel-close),.appearance-panel> :not(.panel-close),.background-panel> :not(.panel-close){width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+.updates-panel,.appearance-panel,.background-panel{overscroll-behavior:contain;scrollbar-gutter:stable}
 
 </style>
 </head>
@@ -203,7 +206,6 @@ function scheduleReconnect(){
  updateSendState();
  reconnectTimer=setTimeout(()=>{
   reconnectTimer=null;
-  document.querySelectorAll(".updates-panel,.appearance-panel,.background-panel").forEach(panel=>{const close=document.createElement("button");close.type="button";close.className="panel-close";close.textContent="Close";close.setAttribute("aria-label","Close menu");close.addEventListener("click",()=>panel.closest("details")?.removeAttribute("open"));panel.prepend(close)});
 connect();
  },reconnectDelay);
  reconnectDelay=Math.min(reconnectDelay*2,MAX_RECONNECT_DELAY);
@@ -420,6 +422,34 @@ function applyAppearance(save=true){document.documentElement.style.setProperty("
 try{const a=JSON.parse(localStorage.getItem(appearanceKey)||"null");if(a){textSize.value=a.textSize||15;messageSpacing.value=a.messageSpacing||25;readingComfort.value=a.readingComfort||"normal"}}catch{}[textSize,messageSpacing,readingComfort].forEach(el=>el.addEventListener("input",()=>applyAppearance()));document.getElementById("resetAppearance").addEventListener("click",()=>{textSize.value=15;messageSpacing.value=25;readingComfort.value="normal";applyAppearance()});applyAppearance(false);
 appearanceSettings.addEventListener("toggle",()=>{if(appearanceSettings.open){backgroundSettings.removeAttribute("open");document.querySelector(".updates")?.removeAttribute("open")}});
 const jumpDateInput=document.getElementById("jumpDate"),jumpDateStatus=document.getElementById("dateJumpStatus");document.getElementById("jumpToDate").addEventListener("click",()=>{const chosen=jumpDateInput.value;if(!chosen){jumpDateStatus.textContent="Choose a date first.";return}const target=[...messages.querySelectorAll(".message")].find(row=>row.dataset.date===chosen);if(!target){jumpDateStatus.textContent="No messages on that date.";return}target.scrollIntoView({behavior:"smooth",block:"start"});jumpDateStatus.textContent="Jumped to "+new Date(chosen+"T12:00:00").toLocaleDateString([],{day:"numeric",month:"long",year:"numeric"})});
+// Keep the three full-screen menus consistent and stop the page behind them from scrolling.
+const menuDetails=[...document.querySelectorAll(".updates, #appearanceSettings, #backgroundSettings")];
+const menuPanels=document.querySelectorAll(".updates-panel,.appearance-panel,.background-panel");
+menuPanels.forEach(panel=>{
+ if(panel.querySelector(".panel-close"))return;
+ const close=document.createElement("button");
+ close.type="button";
+ close.className="panel-close";
+ close.textContent="Close";
+ close.setAttribute("aria-label","Close menu");
+ close.addEventListener("click",()=>panel.closest("details")?.removeAttribute("open"));
+ panel.prepend(close);
+});
+function syncMenuState(){
+ const active=menuDetails.find(item=>item.open);
+ document.body.classList.toggle("menu-open",Boolean(active));
+}
+menuDetails.forEach(item=>item.addEventListener("toggle",()=>{
+ if(item.open)menuDetails.forEach(other=>{if(other!==item)other.removeAttribute("open")});
+ syncMenuState();
+}));
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){
+  const active=menuDetails.find(item=>item.open);
+  if(active){active.removeAttribute("open");syncMenuState()}
+ }
+});
+syncMenuState();
 connect();
 </script>
 </body>
