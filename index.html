@@ -73,7 +73,33 @@ button,textarea{font:inherit;color:inherit}
 .chat{background-color:#212121;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:local}
 @media(max-width:600px){.background-settings summary{padding:6px 8px}.header-tools{gap:6px}}
 
-.date-jump{display:flex;align-items:center;gap:8px;margin:0 0 16px}.date-jump input{min-width:0;background:#2b2b2b;color:#eee;border:1px solid #505050;border-radius:9px;padding:7px 9px;color-scheme:dark}.date-jump button{border:1px solid #505050;border-radius:9px;background:#303030;color:#eee;padding:7px 11px;font-size:11px;cursor:pointer}.date-jump-status{color:#aaa;font-size:10px;margin-right:auto}@media(max-width:600px){.date-jump{gap:6px}.date-jump input{width:140px}}</style>
+.date-jump{display:flex;align-items:center;gap:8px;margin:0 0 16px}.date-jump input{min-width:0;background:#2b2b2b;color:#eee;border:1px solid #505050;border-radius:9px;padding:7px 9px;color-scheme:dark}.date-jump button{border:1px solid #505050;border-radius:9px;background:#303030;color:#eee;padding:7px 11px;font-size:11px;cursor:pointer}.date-jump-status{color:#aaa;font-size:10px;margin-right:auto}@media(max-width:600px){.date-jump{gap:6px}.date-jump input{width:140px}}
+/* Keep the top menus as compact side panels instead of screen-filling overlays. */
+.updates,.appearance-settings,.background-settings{position:static}
+.updates-panel,.appearance-panel,.background-panel{
+ position:fixed;
+ top:76px;
+ right:14px;
+ left:auto;
+ width:min(340px,calc(100vw - 28px));
+ max-width:calc(100vw - 28px);
+ max-height:calc(100dvh - 92px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ border-radius:16px;
+ box-shadow:0 14px 42px #0009;
+}
+@media(max-width:600px){
+ .updates-panel,.appearance-panel,.background-panel{
+  top:68px;
+  right:10px;
+  width:min(320px,calc(100vw - 20px));
+  max-width:calc(100vw - 20px);
+  max-height:calc(100dvh - 82px);
+ }
+}
+
+</style>
 </head>
 <body>
 <div class="shell">
