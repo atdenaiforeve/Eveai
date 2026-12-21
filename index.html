@@ -73,7 +73,7 @@ button,textarea{font:inherit;color:inherit}
 .chat{background-color:#212121;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:local}
 @media(max-width:600px){.background-settings summary{padding:6px 8px}.header-tools{gap:6px}}
 
-</style>
+.date-jump{display:flex;align-items:center;gap:8px;margin:0 0 16px}.date-jump input{min-width:0;background:#2b2b2b;color:#eee;border:1px solid #505050;border-radius:9px;padding:7px 9px;color-scheme:dark}.date-jump button{border:1px solid #505050;border-radius:9px;background:#303030;color:#eee;padding:7px 11px;font-size:11px;cursor:pointer}.date-jump-status{color:#aaa;font-size:10px;margin-right:auto}@media(max-width:600px){.date-jump{gap:6px}.date-jump input{width:140px}}</style>
 </head>
 <body>
 <div class="shell">
@@ -82,7 +82,7 @@ button,textarea{font:inherit;color:inherit}
  <div class="brand">Eve</div>
  <div class="header-tools">
   <details class="updates">
-   <summary aria-label="What's new">Updates <span class="updates-count">4</span></summary>
+   <summary aria-label="What's new">Updates <span class="updates-count">5</span></summary>
    <section class="updates-panel" aria-label="Eveai updates">
     <div class="updates-heading">What's new</div>
     <article class="update-entry">
@@ -103,7 +103,7 @@ button,textarea{font:inherit;color:inherit}
      <p>Chat bubble colours now automatically adapt to the selected preset or the colours sampled from Eve’s uploaded background, while keeping message text readable.</p>
     </article>
     <article class="update-entry" style="margin-top:10px"><div class="update-meta"><span>CHAT CONTROLS</span><time datetime="2026-12-21T23:04:00+08:00">21 December 2026 · 11:04 pm AWST</time></div><h2>Pinned messages and appearance settings</h2><p>Eve can pin important messages and adjust text size, message spacing and reading comfort.</p></article>
-    <div class="updates-foot">Times are shown in your device's local time zone.</div>
+    <article class="update-entry" style="margin-top:10px"><div class="update-meta"><span>CHAT NAVIGATION</span><time datetime="2026-12-21T23:30:00+08:00">21 December 2026 · 11:30 pm AWST</time></div><h2>Jump to date</h2><p>Eve can choose a date and jump straight to the first message from that day.</p></article><div class="updates-foot">Times are shown in your device's local time zone.</div>
    </section>
   </details>
 
@@ -133,7 +133,7 @@ button,textarea{font:inherit;color:inherit}
   <h1>What would you like to talk about?</h1>
   <p>Start a conversation with Eve.</p>
  </div>
- <section class="pinned-panel" id="pinnedPanel"><div class="pinned-heading">PINNED MESSAGES</div><div id="pinnedList"></div></section><div class="message-list" id="messages"></div>
+ <section class="pinned-panel" id="pinnedPanel"><div class="pinned-heading">PINNED MESSAGES</div><div id="pinnedList"></div></section><div class="date-jump"><span class="date-jump-status" id="dateJumpStatus" aria-live="polite"></span><input id="jumpDate" type="date" aria-label="Choose a date in the conversation"><button id="jumpToDate" type="button">Jump to date</button></div><div class="message-list" id="messages"></div>
 </main>
 <footer class="composer-area">
  <form class="composer" id="form">
@@ -178,7 +178,7 @@ function renderMessage(item){
  welcome.style.display="none";
  if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
  const row=document.createElement("article");
- row.className="message "+(item.role==="recipient"?"user":"operator");row.dataset.messageId=item.id;
+ row.className="message "+(item.role==="recipient"?"user":"operator");row.dataset.messageId=item.id;row.dataset.date=new Date(Number(item.timestamp)).toLocaleDateString("en-CA");
  const content=document.createElement("div");
  content.className="message-content";
  const label=document.createElement("div");
@@ -382,6 +382,7 @@ const appearanceKey="eveai.appearance.v1";const appearanceSettings=document.getE
 function applyAppearance(save=true){document.documentElement.style.setProperty("--chat-text-size",textSize.value+"px");messages.style.gap=messageSpacing.value+"px";chat.classList.toggle("reading-wide",readingComfort.value==="wide");chat.classList.toggle("comfort-soft",readingComfort.value==="soft");if(save){try{localStorage.setItem(appearanceKey,JSON.stringify({textSize:textSize.value,messageSpacing:messageSpacing.value,readingComfort:readingComfort.value}))}catch{}}}
 try{const a=JSON.parse(localStorage.getItem(appearanceKey)||"null");if(a){textSize.value=a.textSize||15;messageSpacing.value=a.messageSpacing||25;readingComfort.value=a.readingComfort||"normal"}}catch{}[textSize,messageSpacing,readingComfort].forEach(el=>el.addEventListener("input",()=>applyAppearance()));document.getElementById("resetAppearance").addEventListener("click",()=>{textSize.value=15;messageSpacing.value=25;readingComfort.value="normal";applyAppearance()});applyAppearance(false);
 appearanceSettings.addEventListener("toggle",()=>{if(appearanceSettings.open){backgroundSettings.removeAttribute("open");document.querySelector(".updates")?.removeAttribute("open")}});
+const jumpDateInput=document.getElementById("jumpDate"),jumpDateStatus=document.getElementById("dateJumpStatus");document.getElementById("jumpToDate").addEventListener("click",()=>{const chosen=jumpDateInput.value;if(!chosen){jumpDateStatus.textContent="Choose a date first.";return}const target=[...messages.querySelectorAll(".message")].find(row=>row.dataset.date===chosen);if(!target){jumpDateStatus.textContent="No messages on that date.";return}target.scrollIntoView({behavior:"smooth",block:"start"});jumpDateStatus.textContent="Jumped to "+new Date(chosen+"T12:00:00").toLocaleDateString([],{day:"numeric",month:"long",year:"numeric"})});
 connect();
 </script>
 </body>
