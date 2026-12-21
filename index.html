@@ -40,7 +40,8 @@ button,textarea{font:inherit;color:inherit}
 .send:disabled{background:#555;color:#999;cursor:default}
 .disclosure{text-align:center;color:#999;font-size:11px;margin:10px auto 0;max-width:720px}
 @media(max-width:600px){.topbar{padding:0 16px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
-.time-divider{text-align:center;color:#929292;font-size:11px;margin:2px 0;padding:8px 0;display:flex;align-items:center;gap:12px}.time-divider:before,.time-divider:after{content:"";height:1px;background:#444;flex:1}\n</style>
+.time-divider{text-align:center;color:#929292;font-size:11px;margin:2px 0;padding:8px 0;display:flex;align-items:center;gap:12px}.time-divider:before,.time-divider:after{content:"";height:1px;background:#444;flex:1}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -98,7 +99,8 @@ function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  seen.add(item.id);
  welcome.style.display="none";
- if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;\n const row=document.createElement("article");
+ if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
+ const row=document.createElement("article");
  row.className="message "+(item.role==="recipient"?"user":"operator");
  const content=document.createElement("div");
  content.className="message-content";
@@ -130,13 +132,15 @@ function connect(){
   if(socket!==current)return;
   reconnectDelay=1000;
   setStatus("Connected — waiting for operator",true);
-  updateSendState();
+  deliverPending();updateSendState();
  });
  current.addEventListener("message",event=>{
   if(socket!==current)return;
   let data;try{data=JSON.parse(event.data)}catch{return}
   if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);deliverPending();chat.scrollTop=chat.scrollHeight}
-  if(data.type==="message")renderMessage(data.message);\n  if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
+  if(data.type==="message")renderMessage(data.message);
+  if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
+  if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
   if(data.type==="clear"){messages.replaceChildren();seen.clear();lastRenderedTimestamp=0;welcome.style.display="flex";}
   if(data.type==="presence")setStatus(data.operator?"Operator online":"Connected — waiting for operator",true);
  });
@@ -155,8 +159,8 @@ function connect(){
 form.addEventListener("submit",event=>{
  event.preventDefault();
  const text=input.value.trim();
- if(!text||!socket||socket.readyState!==WebSocket.OPEN)return;
- socket.send(JSON.stringify({type:"message",text}));
+ if(!text)return;
+ queueMessage(text);
  input.value="";
  updateSendState();
  input.style.height="28px";
@@ -169,6 +173,9 @@ input.addEventListener("input",()=>{
 input.addEventListener("keydown",event=>{
  if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}
 });
+window.addEventListener("online",()=>{if(!socket||socket.readyState!==WebSocket.OPEN)connect()});
+window.addEventListener("pageshow",()=>{if(!socket||socket.readyState===WebSocket.CLOSED)connect()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!socket||socket.readyState!==WebSocket.OPEN))connect()});
 connect();
 </script>
 </body>
