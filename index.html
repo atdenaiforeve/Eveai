@@ -194,7 +194,8 @@ function renderMessage(item){
  messages.append(row);
  chat.scrollTop=chat.scrollHeight;
 }
-function sendReceipt(id){if(!id||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"receipt",id,status:"delivered"}));socket.send(JSON.stringify({type:"receipt",id,status:"read"}))}\nfunction setStatus(label,online){
+function sendReceipt(id){if(!id||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"receipt",id,status:"delivered"}));socket.send(JSON.stringify({type:"receipt",id,status:"read"}))}
+function setStatus(label,online){
  statusText.textContent=label;
  status.dataset.state=online?"online":"offline";
 }
@@ -220,7 +221,8 @@ function connect(){
   if(data.type==="message"){renderMessage(data.message);if(data.message&&data.message.role==="operator")sendReceipt(data.message.id)}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
-  if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent=data.status==="read"?"Read":"Delivered"}\n  if(data.type==="clear"){messages.replaceChildren();seen.clear();lastRenderedTimestamp=0;welcome.style.display="flex";}
+  if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent=data.status==="read"?"Read":"Delivered"}
+  if(data.type==="clear"){messages.replaceChildren();seen.clear();lastRenderedTimestamp=0;welcome.style.display="flex";}
   if(data.type==="presence")setStatus(data.operator?"Operator online":"Connected — waiting for operator",true);
  });
  current.addEventListener("close",()=>{
