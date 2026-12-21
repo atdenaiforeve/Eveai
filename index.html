@@ -69,7 +69,7 @@ button,textarea{font:inherit;color:inherit}
 .background-upload{display:block;width:100%;padding:10px;border:1px solid #555;border-radius:10px;background:#343434;text-align:center;font-size:12px;cursor:pointer}
 .background-reset{display:block;width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:#bbb;font-size:11px;cursor:pointer}
 .background-note{margin-top:10px;color:#929292;font-size:10px;line-height:1.45}
-#backgroundFile{display:none}
+#backgroundFile{display:none}.background-preview-actions{display:flex;gap:8px;margin-top:12px}.background-preview-actions button{flex:1;padding:9px 8px;border:1px solid #555;border-radius:10px;background:#343434;font-size:11px;cursor:pointer}.background-preview-actions button.primary{background:#eee;color:#222;border-color:#eee;font-weight:650}.background-preview-actions button:disabled{opacity:.4;cursor:default}.background-preview-status{min-height:16px;margin-top:8px;color:#b8b8b8;font-size:10px}
 .chat{background-color:#212121;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:local}
 @media(max-width:600px){.background-settings summary{padding:6px 8px}.header-tools{gap:6px}}
 
@@ -118,7 +118,7 @@ button,textarea{font:inherit;color:inherit}
     </div>
     <label class="background-upload" for="backgroundFile">Upload an image</label>
     <input id="backgroundFile" type="file" accept="image/*">
-    <button class="background-reset" id="resetBackground" type="button">Reset to original background</button>
+    <div class="background-preview-actions"><button id="previewBackground" type="button">Preview</button><button class="primary" id="applyBackground" type="button" disabled>Apply</button></div><button class="background-reset" id="cancelBackground" type="button">Cancel preview</button><button class="background-reset" id="resetBackground" type="button">Reset to original background</button><div class="background-preview-status" id="backgroundPreviewStatus" aria-live="polite">Choose a background, then preview it.</div>
     <div class="background-note">Your choice is saved on this device. Uploaded images stay on this device and are not sent to the chat.</div>
    </section>
   </details>
@@ -255,6 +255,11 @@ const BACKGROUND_KEY="eveai.background.v1";
 const backgroundSettings=document.getElementById("backgroundSettings");
 const backgroundFile=document.getElementById("backgroundFile");
 const backgroundChoices=[...document.querySelectorAll(".background-choice")];
+const previewBackgroundButton=document.getElementById("previewBackground");
+const applyBackgroundButton=document.getElementById("applyBackground");
+const cancelBackgroundButton=document.getElementById("cancelBackground");
+const backgroundPreviewStatus=document.getElementById("backgroundPreviewStatus");
+let pendingBackground=null;
 const backgroundPresets={
  default:"",
  midnight:"linear-gradient(135deg,#101b38,#31466b)",
@@ -289,7 +294,7 @@ function sampleImageColour(dataUrl,onComplete){
  image.onerror=()=>onComplete([65,65,65]);
  image.src=dataUrl;
 }
-function setBackground(kind,value){
+function showBackground(kind,value){
  if(kind==="image"&&value){
   sampleImageColour(value,applyMatchingBubbles);
   chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.68),rgba(18,18,18,.68)),url("'+value+'")';
@@ -302,7 +307,26 @@ function setBackground(kind,value){
   kind="default";
  }
  backgroundChoices.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.background===kind)));
+}
+function setBackground(kind,value){
+ showBackground(kind,value);
  try{localStorage.setItem(BACKGROUND_KEY,JSON.stringify({kind,value:kind==="image"?value:""}));}catch(error){/* Storage may be unavailable. */}
+ pendingBackground=null;applyBackgroundButton.disabled=true;
+ backgroundPreviewStatus.textContent="Background applied and saved on this device.";
+}
+function chooseBackground(kind,value=""){
+ pendingBackground={kind,value};
+ applyBackgroundButton.disabled=false;
+ backgroundPreviewStatus.textContent="Ready to preview. Your current background is still saved.";
+}
+function restoreSavedBackground(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BACKGROUND_KEY)||"null");
+  if(saved&&saved.kind==="image"&&saved.value)showBackground("image",saved.value);
+  else if(saved&&backgroundPresets[saved.kind]!==undefined)showBackground(saved.kind);
+  else showBackground("default");
+ }catch(error){showBackground("default");}
+ backgroundPreviewStatus.textContent="Preview cancelled. Your saved background is restored.";
 }
 function loadBackground(){
  try{
@@ -311,9 +335,10 @@ function loadBackground(){
   if(saved&&backgroundPresets[saved.kind]!==undefined)setBackground(saved.kind);
  }catch(error){/* Use the original background if saved data is unavailable. */}
 }
-backgroundChoices.forEach(button=>button.addEventListener("click",()=>{
- setBackground(button.dataset.background);
-}));
+backgroundChoices.forEach(button=>button.addEventListener("click",()=>chooseBackground(button.dataset.background)));
+previewBackgroundButton.addEventListener("click",()=>{if(!pendingBackground)return;showBackground(pendingBackground.kind,pendingBackground.value);backgroundPreviewStatus.textContent="Previewing — this has not been saved yet."});
+applyBackgroundButton.addEventListener("click",()=>{if(pendingBackground)setBackground(pendingBackground.kind,pendingBackground.value)});
+cancelBackgroundButton.addEventListener("click",()=>{pendingBackground=null;applyBackgroundButton.disabled=true;restoreSavedBackground()});
 backgroundFile.addEventListener("change",()=>{
  const file=backgroundFile.files&&backgroundFile.files[0];
  if(!file)return;
@@ -330,8 +355,7 @@ backgroundFile.addEventListener("change",()=>{
    const ctx=canvas.getContext("2d");
    ctx.drawImage(img,0,0,canvas.width,canvas.height);
    const compressed=canvas.toDataURL("image/jpeg",.78);
-   try{localStorage.setItem(BACKGROUND_KEY,JSON.stringify({kind:"image",value:compressed}));setBackground("image",compressed);}
-   catch(error){alert("This image could not be saved on this device. Try a smaller image.");}
+   chooseBackground("image",compressed);backgroundPreviewStatus.textContent="Image ready. Select Preview to see it, then Apply to save it.";
   };
   img.onerror=()=>alert("That image could not be opened. Please try another one.");
   img.src=reader.result;
