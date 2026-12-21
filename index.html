@@ -41,8 +41,8 @@ button,textarea{font:inherit;color:inherit}
 .message{display:flex;gap:13px;align-items:flex-start;max-width:100%}
 .message.user{justify-content:flex-end}
 .message-content{max-width:min(78%,620px);padding:11px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
-.message.user .message-content{background:#303030;border:1px solid #3c3c3c}
-.message.operator .message-content{padding-left:0;padding-right:0;background:transparent}
+.message.user .message-content{background:var(--user-bubble,#303030);border:1px solid var(--bubble-border,#3c3c3c)}
+.message.operator .message-content{padding:11px 16px;background:var(--eve-bubble,rgba(48,48,48,.82));border:1px solid var(--bubble-border,#3c3c3c);border-radius:20px}
 .message-label{font-size:11px;color:var(--muted);margin-bottom:5px}
 .message-text{font-size:15px;line-height:1.65}
 .composer-area{flex:0 0 auto;padding:12px 20px 20px;background:linear-gradient(180deg,rgba(33,33,33,0),#212121 22%)}
@@ -255,12 +255,43 @@ const backgroundPresets={
  forest:"linear-gradient(135deg,#102b25,#426b55)",
  sunset:"linear-gradient(135deg,#38213d,#9a594b)"
 };
+const presetSamples={
+ default:[48,48,48],
+ midnight:[38,57,91],
+ forest:[42,91,67],
+ sunset:[112,62,83]
+};
+function applyMatchingBubbles(rgb){
+ const mix=(amount)=>rgb.map((channel)=>Math.round(33*(1-amount)+channel*amount));
+ const css=(channels)=>"rgb("+channels.join(" ")+")";
+ const user=mix(.48),eve=mix(.30),border=mix(.62);
+ document.documentElement.style.setProperty("--user-bubble",css(user));
+ document.documentElement.style.setProperty("--eve-bubble",css(eve));
+ document.documentElement.style.setProperty("--bubble-border",css(border));
+}
+function sampleImageColour(dataUrl,onComplete){
+ const image=new Image();
+ image.onload=()=>{
+  try{
+   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+   canvas.width=32;canvas.height=32;ctx.drawImage(image,0,0,32,32);
+   const pixels=ctx.getImageData(0,0,32,32).data;let r=0,g=0,b=0,count=0;
+   for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<100)continue;r+=pixels[i];g+=pixels[i+1];b+=pixels[i+2];count++;}
+   if(count)onComplete([Math.round(r/count),Math.round(g/count),Math.round(b/count)]);
+  }catch(error){onComplete([65,65,65]);}
+ };
+ image.onerror=()=>onComplete([65,65,65]);
+ image.src=dataUrl;
+}
 function setBackground(kind,value){
  if(kind==="image"&&value){
+  sampleImageColour(value,applyMatchingBubbles);
   chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.68),rgba(18,18,18,.68)),url("'+value+'")';
  }else if(kind!=="default"&&backgroundPresets[kind]){
+  applyMatchingBubbles(presetSamples[kind]||presetSamples.default);
   chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.34),rgba(18,18,18,.34)),'+backgroundPresets[kind];
  }else{
+  applyMatchingBubbles(presetSamples.default);
   chat.style.backgroundImage="none";
   kind="default";
  }
