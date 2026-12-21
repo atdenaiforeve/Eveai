@@ -188,13 +188,13 @@ function renderMessage(item){
  body.className="message-text";
  body.textContent=item.text;
  content.append(label,body);
- if(item.role==="recipient"){const receipt=document.createElement("div");receipt.className="message-receipt";receipt.dataset.receiptFor=item.id;receipt.textContent=item.readAt?"Read":item.deliveredAt?"Delivered":"Sent";content.append(receipt)}
+ if(item.role==="recipient"){const receipt=document.createElement("div");receipt.className="message-receipt";receipt.dataset.receiptFor=item.id;receipt.textContent=item.deliveredAt?"Delivered":"Sent";content.append(receipt)}
  const tools=document.createElement("div");tools.className="message-tools";const pin=document.createElement("button");pin.className="pin-message";pin.type="button";pin.textContent=pinned.some(x=>x.id===item.id)?"Unpin":"Pin";pin.addEventListener("click",()=>{if(pinned.some(x=>x.id===item.id))pinned=pinned.filter(x=>x.id!==item.id);else pinned.unshift({id:item.id,text:item.text,role:item.role,timestamp:item.timestamp});savePinned();renderPinned();renderMessagesPinStates()});tools.append(pin);content.append(tools);
  row.append(content);
  messages.append(row);
  chat.scrollTop=chat.scrollHeight;
 }
-function sendReceipt(id){if(!id||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"receipt",id,status:"delivered"}));socket.send(JSON.stringify({type:"receipt",id,status:"read"}))}
+function sendReceipt(id){if(!id||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"receipt",id,status:"delivered"}))}
 function setStatus(label,online){
  statusText.textContent=label;
  status.dataset.state=online?"online":"offline";
@@ -221,7 +221,7 @@ function connect(){
   if(data.type==="message"){renderMessage(data.message);if(data.message&&data.message.role==="operator")sendReceipt(data.message.id)}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
-  if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent=data.status==="read"?"Read":"Delivered"}
+  if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent="Delivered"}
   if(data.type==="clear"){messages.replaceChildren();seen.clear();lastRenderedTimestamp=0;welcome.style.display="flex";}
   if(data.type==="presence")setStatus(data.operator?"Operator online":"Connected — waiting for operator",true);
  });
