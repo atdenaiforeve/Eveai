@@ -273,9 +273,12 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 .translation-panel> :not(.panel-close),.transmission-panel> :not(.panel-close){width:100%;max-width:760px;margin-left:auto;margin-right:auto}
 .section-title{font-size:14px;font-weight:650;margin:4px auto 6px}.section-description{font-size:11px;line-height:1.4;color:#aaa;margin-top:0;margin-bottom:14px}
 .translation-label{display:block;max-width:760px;margin:10px auto 5px;color:#bbb;font-size:10px}
-.translation-panel select,.translation-panel textarea{display:block;width:100%;max-width:760px;margin:0 auto 8px;padding:9px;border:1px solid #505050;border-radius:9px;background:#202020;color:#eee;font:inherit;font-size:12px;resize:vertical}
-.translation-action{display:block;max-width:760px;margin:8px auto 12px;padding:8px 14px;border:1px solid #777;border-radius:9px;background:#eee;color:#222;font-size:11px;font-weight:650;cursor:pointer}
-.cipher-reference{max-width:760px;margin:14px auto;font-size:10px;color:#aaa}#cipherAlphabet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}.cipher-pair{padding:5px;border:1px solid #444;border-radius:6px;background:#333;text-align:center;font-size:10px}
+.translation-panel textarea{display:block;width:100%;max-width:760px;min-height:110px;margin:0 auto 8px;padding:10px;border:1px solid #505050;border-radius:9px;background:#202020;color:#eee;font:inherit;font-size:12px;resize:vertical}
+.translation-action{display:block;max-width:760px;margin:8px auto 14px;padding:8px 18px;border:1px solid #777;border-radius:9px;background:#eee;color:#222;font-size:11px;font-weight:650;cursor:pointer}
+.translation-output{max-width:760px;min-height:58px;margin:0 auto;padding:10px 2px;color:#eee;font-size:16px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.translation-output .decode-char{display:inline-block;opacity:0;animation:decodeAppear .18s ease-out forwards}
+@keyframes decodeAppear{from{opacity:0;filter:blur(4px);transform:translateY(3px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.translation-output .decode-char{opacity:1;animation:none}}
 .transmission-entry{max-width:760px;margin:14px auto;padding:13px;border:1px solid #494949;border-radius:11px;background:#333}.transmission-meta{font-size:9px;letter-spacing:.5px;color:#aaa}.transmission-entry h2{font-size:14px;margin:8px 0 4px}.transmission-entry p{font-size:12px;line-height:1.5;margin:0 0 10px}.transmission-status{font-size:10px;color:#aaa}
 .shell.phantom-glitch{animation:phantomGlitch .9s steps(2,end) 1}@keyframes phantomGlitch{0%,100%{filter:none;transform:none}12%{filter:contrast(1.25);transform:translateX(2px)}24%{transform:translateX(-3px);opacity:.86}38%{filter:hue-rotate(25deg);transform:translateX(1px)}55%{transform:translateX(-1px);opacity:.94}72%{filter:contrast(1.15);transform:translateX(2px)}}
 @media(prefers-reduced-motion:reduce){.shell.phantom-glitch{animation:none}}
@@ -319,12 +322,10 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
    <summary>Translation</summary>
    <section class="translation-panel" aria-label="Symbol cipher translation">
     <button class="panel-close" type="button">Close</button>
-    <div class="section-title">Translation</div><p class="section-description">Decode PHANTOM's A–Z symbol alphabet, or encode a message into symbols.</p>
-    <label class="translation-label" for="translationMode">Direction</label><select id="translationMode"><option value="decode">Symbols → letters</option><option value="encode">Letters → symbols</option></select>
-    <label class="translation-label" for="translationInput">Message</label><textarea id="translationInput" rows="5" placeholder="Enter symbols or text…"></textarea>
-    <button class="translation-action" id="translateButton" type="button">Translate</button>
-    <label class="translation-label" for="translationOutput">Translation</label><textarea id="translationOutput" rows="5" readonly placeholder="Your translation will appear here…"></textarea>
-    <div class="cipher-reference"><strong>A–Z reference</strong><div id="cipherAlphabet"></div></div>
+    <div class="section-title">Translation</div><p class="section-description">Place the coded message below, then decode it. Letters will appear in a scrambled sequence.</p>
+    <label class="translation-label" for="translationInput">Untranslated message</label><textarea id="translationInput" rows="5" placeholder="Paste coded symbols here…"></textarea>
+    <button class="translation-action" id="translateButton" type="button">Decode</button>
+    <div class="translation-label">Decoded message</div><div id="translationOutput" class="translation-output" aria-live="polite">Decoded text will appear here…</div>
    </section>
   </details>
   <details class="transmission-nav" id="transmissionNav" hidden>
@@ -390,9 +391,23 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape")setDrawer(fa
 const cipherLetters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const cipherSymbols=["⌁","⋈","⟡","⌖","⊙","⌬","⟁","⋇","⌑","⟢","⊿","⌘","◈","⊛","⌯","⌰","⧖","⧗","⧫","⧉","⧊","⧋","⧌","⧍","⧎","⧏"];
 const symbolToLetter=new Map(cipherSymbols.map((symbol,index)=>[symbol,cipherLetters[index]]));
-const letterToSymbol=new Map(cipherLetters.map((letter,index)=>[letter,cipherSymbols[index]]));
-cipherLetters.forEach((letter,index)=>{const pair=document.createElement("div");pair.className="cipher-pair";pair.textContent=letter+" = "+cipherSymbols[index];document.getElementById("cipherAlphabet").append(pair)});
-document.getElementById("translateButton").addEventListener("click",()=>{const mode=document.getElementById("translationMode").value;const source=document.getElementById("translationInput").value;document.getElementById("translationOutput").value=mode==="encode"?[...source.toUpperCase()].map(char=>letterToSymbol.get(char)||char).join(" "):[...source].map(char=>symbolToLetter.get(char)||char).join("");});
+const decodeOutput=document.getElementById("translationOutput");
+let decodeRun=0;
+document.getElementById("translateButton").addEventListener("click",()=>{
+ const source=document.getElementById("translationInput").value;
+ const run=++decodeRun;
+ decodeOutput.replaceChildren();
+ if(!source.trim()){decodeOutput.textContent="Enter a coded message first.";return;}
+ const decoded=[...source].map(char=>symbolToLetter.get(char)||char);
+ const slots=decoded.map((char,index)=>({char,index})).sort(()=>Math.random()-.5);
+ const nodes=decoded.map(()=>document.createElement("span"));
+ nodes.forEach((node,index)=>{node.className="decode-char";node.textContent=decoded[index];node.style.animationDelay="0s";node.style.opacity="0";decodeOutput.append(node)});
+ const order=slots.map(item=>item.index);
+ order.forEach((index,step)=>{
+  const node=nodes[index];
+  window.setTimeout(()=>{if(run!==decodeRun)return;node.style.animationDelay="0s";node.style.opacity="1";},step*75+Math.floor(Math.random()*110));
+ });
+});
 const transmissionNav=document.getElementById("transmissionNav");
 const transmissionStatus=document.getElementById("transmissionStatus");
 function revealTransmissionTools(){transmissionNav.hidden=false;transmissionStatus.textContent="Received";}
