@@ -322,8 +322,8 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
    <summary>Translation</summary>
    <section class="translation-panel" aria-label="Symbol cipher translation">
     <button class="panel-close" type="button">Close</button>
-    <div class="section-title">Translation</div><p class="section-description">Place the coded message below, then decode it. Letters will appear in a scrambled sequence.</p>
-    <label class="translation-label" for="translationInput">Untranslated message</label><textarea id="translationInput" rows="5" placeholder="Paste coded symbols here…"></textarea>
+    <div class="section-title">Translation</div><p class="section-description">Coded messages from PHANTOM appear here automatically. Press Decode when you are ready to read one.</p>
+    <label class="translation-label" for="translationInput">Received coded messages</label><textarea id="translationInput" rows="5" placeholder="Waiting for a coded message…" readonly></textarea>
     <button class="translation-action" id="translateButton" type="button">Decode</button>
     <div class="translation-label">Decoded message</div><div id="translationOutput" class="translation-output" aria-live="polite">Decoded text will appear here…</div>
    </section>
@@ -398,18 +398,17 @@ document.getElementById("translateButton").addEventListener("click",()=>{
  const run=++decodeRun;
  decodeOutput.replaceChildren();
  if(!source.trim()){decodeOutput.textContent="Enter a coded message first.";return;}
- const decoded=[...source].map(char=>symbolToLetter.get(char)||char);
  const letterSlots=[];
- const nodes=decoded.map((char,index)=>{
+ const nodes=[...source].map((symbol,index)=>{
   const node=document.createElement("span");
   node.className="decode-char";
-  const isLetter=/^[A-Za-z]$/.test(char);
-  node.textContent=isLetter?"_":char;
-  if(isLetter)letterSlots.push({node,char,index});
+  const decodedLetter=symbolToLetter.get(symbol);
+  node.textContent=symbol;
+  if(decodedLetter)letterSlots.push({node,char:decodedLetter,index});
   decodeOutput.append(node);
   return node;
  });
- // Keep every character in its correct position, but reveal letters in a random order.
+ // Keep the original symbols visible, then replace them with decoded letters in random positions.
  for(let i=letterSlots.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));
   [letterSlots[i],letterSlots[j]]=[letterSlots[j],letterSlots[i]];
@@ -418,6 +417,8 @@ document.getElementById("translateButton").addEventListener("click",()=>{
   window.setTimeout(()=>{
    if(run!==decodeRun)return;
    slot.node.textContent=slot.char;
+   slot.node.classList.remove("revealing");
+   void slot.node.offsetWidth;
    slot.node.classList.add("revealing");
   },step*95+Math.floor(Math.random()*140));
  });
@@ -473,6 +474,19 @@ function checkPhantomTransmission(){
  revealTransmissionTools();
  const shell=document.querySelector('.shell');shell.classList.remove('phantom-glitch');void shell.offsetWidth;shell.classList.add('phantom-glitch');setTimeout(()=>shell.classList.remove('phantom-glitch'),1000);
 }
+const CAPTURED_CIPHER_KEY="eveai.translation.captured.v1";
+function captureCodedMessage(item){
+ if(!item||item.role!=="operator"||typeof item.text!=="string")return;
+ const hasCipher=[...item.text].some(symbol=>symbolToLetter.has(symbol));
+ if(!hasCipher)return;
+ let captured=[];
+ try{captured=JSON.parse(localStorage.getItem(CAPTURED_CIPHER_KEY)||"[]")}catch{}
+ if(captured.includes(item.id))return;
+ const translationInput=document.getElementById("translationInput");
+ translationInput.value+=(translationInput.value?"\n\n":"")+item.text;
+ captured.push(item.id);
+ try{localStorage.setItem(CAPTURED_CIPHER_KEY,JSON.stringify(captured.slice(-200)))}catch{}
+}
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  seen.add(item.id);
@@ -493,6 +507,7 @@ function renderMessage(item){
  const tools=document.createElement("div");tools.className="message-tools";const pin=document.createElement("button");pin.className="pin-message";pin.type="button";pin.textContent=pinned.some(x=>x.id===item.id)?"Unpin":"Pin";pin.addEventListener("click",()=>{if(pinned.some(x=>x.id===item.id))pinned=pinned.filter(x=>x.id!==item.id);else pinned.unshift({id:item.id,text:item.text,role:item.role,timestamp:item.timestamp});savePinned();renderPinned();renderMessagesPinStates()});tools.append(pin);content.append(tools);
  row.append(content);
  messages.append(row);
+ captureCodedMessage(item);
  chat.scrollTop=chat.scrollHeight;
 }
 function sendReceipt(id){if(!id||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"receipt",id,status:"delivered"}))}
