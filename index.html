@@ -433,11 +433,11 @@ document.getElementById("translateButton").addEventListener("click",()=>{
 });
 // Chapter progression: decoding PHANTOM-01 starts Chapter 2 automatically.
 const CH2_STATE="eveai.chapter2.state.v1",TERM_PREFIX="[[PHANTOM_TERMINAL]]";
-let chapter2={started:false,count:0,triggered:false,terminal:false};
+let chapter2={started:false,startedAt:0,count:0,countedIds:[],triggered:false,terminal:false};
 try{chapter2={...chapter2,...JSON.parse(localStorage.getItem(CH2_STATE)||"{}")}}catch{}
 function saveChapter2(){try{localStorage.setItem(CH2_STATE,JSON.stringify(chapter2))}catch{}}
-function beginChapter2(){if(chapter2.started)return;chapter2.started=true;chapter2.count=0;saveChapter2();}
-function countChapterMessage(){if(!chapter2.started||chapter2.triggered)return;chapter2.count++;saveChapter2();if(chapter2.count>=100)startChapterSequence();}
+function beginChapter2(){if(chapter2.started)return;chapter2.started=true;chapter2.startedAt=Date.now();chapter2.count=0;chapter2.countedIds=[];saveChapter2();}
+function countChapterMessage(item){if(!chapter2.started||chapter2.triggered||!item||!item.id||chapter2.countedIds.includes(item.id))return;const ts=Number(item.timestamp)||0;if(ts<chapter2.startedAt)return;chapter2.countedIds.push(item.id);chapter2.count=chapter2.countedIds.length;saveChapter2();if(chapter2.count>=100)startChapterSequence();}
 const overlay=document.getElementById("chapterOverlay"),phaseText=document.getElementById("phaseText"),phaseBar=document.getElementById("phaseBar"),terminal=document.getElementById("systemTerminal"),terminalIntro=document.getElementById("terminalIntro"),terminalLog=document.getElementById("terminalLog");
 function phase(label,duration,blue=false){return new Promise(resolve=>{overlay.classList.toggle("blue",blue);overlay.classList.add("active");phaseText.textContent=label;phaseBar.style.transition="none";phaseBar.style.width="0";requestAnimationFrame(()=>{phaseBar.style.transition="width "+duration+"ms linear";phaseBar.style.width="100%"});setTimeout(()=>{overlay.classList.remove("active");resolve()},duration)});}
 function typeText(el,text,speed=34){return new Promise(resolve=>{let i=0;const timer=setInterval(()=>{el.textContent+=text[i++]||"";if(i>=text.length){clearInterval(timer);resolve()}},speed)});}
@@ -515,7 +515,7 @@ function captureCodedMessage(item){
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  if(typeof item.text==="string"&&item.text.startsWith(TERM_PREFIX)){addTerminalMessage(item.text.slice(TERM_PREFIX.length),"PHANTOM");return;}
- countChapterMessage();
+ countChapterMessage(item);
  seen.add(item.id);
  welcome.style.display="none";
  if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
