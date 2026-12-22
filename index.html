@@ -514,9 +514,23 @@ function captureCodedMessage(item){
  captured.push(item.id);
  try{localStorage.setItem(CAPTURED_CIPHER_KEY,JSON.stringify(captured.slice(-200)))}catch{}
 }
+const CH1_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_1]]",CH1_TEST_SEEN_KEY="eveai.chapter1.test.commands.v1";
 const CH2_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_2]]",CH2_TEST_SEEN_KEY="eveai.chapter2.test.commands.v1";
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
+ if(item.text===CH1_TEST_COMMAND){
+  seen.add(item.id);
+  let handled=[];try{handled=JSON.parse(localStorage.getItem(CH1_TEST_SEEN_KEY)||"[]")}catch{}
+  if(handled.includes(item.id))return;
+  handled.push(item.id);try{localStorage.setItem(CH1_TEST_SEEN_KEY,JSON.stringify(handled.slice(-100)))}catch{}
+  phantomTransmissionPlayed=true;
+  try{localStorage.setItem(PHANTOM_TRANSMISSION_KEY,"played")}catch{}
+  chapter2={started:false,startedAt:0,count:0,countedIds:[],triggered:false,terminal:false};saveChapter2();
+  renderMessage({id:"phantom-01-test-"+item.id,role:"phantom",text:PHANTOM_TRANSMISSION_TEXT,timestamp:Date.now()});
+  revealTransmissionTools();
+  const shell=document.querySelector(".shell");shell.classList.remove("phantom-glitch");void shell.offsetWidth;shell.classList.add("phantom-glitch");setTimeout(()=>shell.classList.remove("phantom-glitch"),1000);
+  return;
+ }
  if(item.text===CH2_TEST_COMMAND){
   seen.add(item.id);
   let handled=[];try{handled=JSON.parse(localStorage.getItem(CH2_TEST_SEEN_KEY)||"[]")}catch{}
