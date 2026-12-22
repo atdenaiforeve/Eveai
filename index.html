@@ -269,6 +269,16 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
  .background-preview-status{font-size:8px;min-height:10px;margin-top:4px}
 }
 
+.translation-panel,.transmission-panel{position:fixed;inset:0;z-index:1000;box-sizing:border-box;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;padding:12px;overflow-y:auto;overflow-x:hidden;background:#292929;border:1px solid #484848}
+.translation-panel> :not(.panel-close),.transmission-panel> :not(.panel-close){width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+.section-title{font-size:14px;font-weight:650;margin:4px auto 6px}.section-description{font-size:11px;line-height:1.4;color:#aaa;margin-top:0;margin-bottom:14px}
+.translation-label{display:block;max-width:760px;margin:10px auto 5px;color:#bbb;font-size:10px}
+.translation-panel select,.translation-panel textarea{display:block;width:100%;max-width:760px;margin:0 auto 8px;padding:9px;border:1px solid #505050;border-radius:9px;background:#202020;color:#eee;font:inherit;font-size:12px;resize:vertical}
+.translation-action{display:block;max-width:760px;margin:8px auto 12px;padding:8px 14px;border:1px solid #777;border-radius:9px;background:#eee;color:#222;font-size:11px;font-weight:650;cursor:pointer}
+.cipher-reference{max-width:760px;margin:14px auto;font-size:10px;color:#aaa}#cipherAlphabet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}.cipher-pair{padding:5px;border:1px solid #444;border-radius:6px;background:#333;text-align:center;font-size:10px}
+.transmission-entry{max-width:760px;margin:14px auto;padding:13px;border:1px solid #494949;border-radius:11px;background:#333}.transmission-meta{font-size:9px;letter-spacing:.5px;color:#aaa}.transmission-entry h2{font-size:14px;margin:8px 0 4px}.transmission-entry p{font-size:12px;line-height:1.5;margin:0 0 10px}.transmission-status{font-size:10px;color:#aaa}
+.shell.phantom-glitch{animation:phantomGlitch .9s steps(2,end) 1}@keyframes phantomGlitch{0%,100%{filter:none;transform:none}12%{filter:contrast(1.25);transform:translateX(2px)}24%{transform:translateX(-3px);opacity:.86}38%{filter:hue-rotate(25deg);transform:translateX(1px)}55%{transform:translateX(-1px);opacity:.94}72%{filter:contrast(1.15);transform:translateX(2px)}}
+@media(prefers-reduced-motion:reduce){.shell.phantom-glitch{animation:none}}
 </style>
 </head>
 <body>
@@ -305,6 +315,26 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
    </section>
   </details>
 
+  <details class="translation-nav" id="translationNav">
+   <summary>Translation</summary>
+   <section class="translation-panel" aria-label="Symbol cipher translation">
+    <button class="panel-close" type="button">Close</button>
+    <div class="section-title">Translation</div><p class="section-description">Decode PHANTOM's A–Z symbol alphabet, or encode a message into symbols.</p>
+    <label class="translation-label" for="translationMode">Direction</label><select id="translationMode"><option value="decode">Symbols → letters</option><option value="encode">Letters → symbols</option></select>
+    <label class="translation-label" for="translationInput">Message</label><textarea id="translationInput" rows="5" placeholder="Enter symbols or text…"></textarea>
+    <button class="translation-action" id="translateButton" type="button">Translate</button>
+    <label class="translation-label" for="translationOutput">Translation</label><textarea id="translationOutput" rows="5" readonly placeholder="Your translation will appear here…"></textarea>
+    <div class="cipher-reference"><strong>A–Z reference</strong><div id="cipherAlphabet"></div></div>
+   </section>
+  </details>
+  <details class="transmission-nav" id="transmissionNav" hidden>
+   <summary>Transmission List</summary>
+   <section class="transmission-panel" aria-label="Transmission list">
+    <button class="panel-close" type="button">Close</button><div class="section-title">Transmission List</div>
+    <p class="section-description">Recorded transmissions received by Eve.</p>
+    <article class="transmission-entry"><div class="transmission-meta">PHANTOM-01 · FIRST TRANSMISSION</div><h2>I see you.</h2><p>It's looking.<br>I need your help.</p><span class="transmission-status" id="transmissionStatus">Not yet received</span></article>
+   </section>
+  </details>
   <details class="appearance-settings" id="appearanceSettings"><summary>Appearance</summary><section class="appearance-panel" aria-label="Chat appearance settings"><div class="background-title">Reading preferences</div><label class="setting-row">Text size <input id="textSize" type="range" min="13" max="20" value="15"></label><label class="setting-row">Message spacing <select id="messageSpacing"><option value="16">Compact</option><option value="25" selected>Comfortable</option><option value="36">Relaxed</option></select></label><label class="setting-row">Reading comfort <select id="readingComfort"><option value="normal" selected>Standard</option><option value="wide">Wider messages</option><option value="soft">Softer contrast</option></select></label><button class="background-reset" id="resetAppearance" type="button">Reset appearance</button></section></details>
   <details class="background-settings" id="backgroundSettings">
    <summary>Background</summary>
@@ -357,6 +387,16 @@ menuToggle.addEventListener("click",()=>setDrawer(!navigationDrawer.classList.co
 drawerBackdrop.addEventListener("click",()=>setDrawer(false));
 document.addEventListener("keydown",event=>{if(event.key==="Escape")setDrawer(false)});
 
+const cipherLetters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const cipherSymbols=["⌁","⋈","⟡","⌖","⊙","⌬","⟁","⋇","⌑","⟢","⊿","⌘","◈","⊛","⌯","⌰","⧖","⧗","⧫","⧉","⧊","⧋","⧌","⧍","⧎","⧏"];
+const symbolToLetter=new Map(cipherSymbols.map((symbol,index)=>[symbol,cipherLetters[index]]));
+const letterToSymbol=new Map(cipherLetters.map((letter,index)=>[letter,cipherSymbols[index]]));
+cipherLetters.forEach((letter,index)=>{const pair=document.createElement("div");pair.className="cipher-pair";pair.textContent=letter+" = "+cipherSymbols[index];document.getElementById("cipherAlphabet").append(pair)});
+document.getElementById("translateButton").addEventListener("click",()=>{const mode=document.getElementById("translationMode").value;const source=document.getElementById("translationInput").value;document.getElementById("translationOutput").value=mode==="encode"?[...source.toUpperCase()].map(char=>letterToSymbol.get(char)||char).join(" "):[...source].map(char=>symbolToLetter.get(char)||char).join("");});
+const transmissionNav=document.getElementById("transmissionNav");
+const transmissionStatus=document.getElementById("transmissionStatus");
+function revealTransmissionTools(){transmissionNav.hidden=false;transmissionStatus.textContent="Received";}
+try{if(localStorage.getItem("eveai.phantom01.transmission.v1")==="played")revealTransmissionTools()}catch{}
 const RELAY_URL="wss://phantom-relay.pagey101212.workers.dev/ws";
 const chat=document.getElementById("chat");
 const messages=document.getElementById("messages");
@@ -401,6 +441,8 @@ function checkPhantomTransmission(){
  phantomTransmissionPlayed=true;
  try{localStorage.setItem(PHANTOM_TRANSMISSION_KEY,"played")}catch{}
  renderMessage({id:"phantom-01-transmission",role:"phantom",text:PHANTOM_TRANSMISSION_TEXT,timestamp:Date.now()});
+ revealTransmissionTools();
+ const shell=document.querySelector('.shell');shell.classList.remove('phantom-glitch');void shell.offsetWidth;shell.classList.add('phantom-glitch');setTimeout(()=>shell.classList.remove('phantom-glitch'),1000);
 }
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
@@ -613,9 +655,10 @@ function applyAppearance(save=true){document.documentElement.style.setProperty("
 try{const a=JSON.parse(localStorage.getItem(appearanceKey)||"null");if(a){textSize.value=a.textSize||15;messageSpacing.value=a.messageSpacing||25;readingComfort.value=a.readingComfort||"normal"}}catch{}[textSize,messageSpacing,readingComfort].forEach(el=>el.addEventListener("input",()=>applyAppearance()));document.getElementById("resetAppearance").addEventListener("click",()=>{textSize.value=15;messageSpacing.value=25;readingComfort.value="normal";applyAppearance()});applyAppearance(false);
 appearanceSettings.addEventListener("toggle",()=>{if(appearanceSettings.open){backgroundSettings.removeAttribute("open");document.querySelector(".updates")?.removeAttribute("open")}});
 const jumpDateInput=document.getElementById("jumpDate"),jumpDateStatus=document.getElementById("dateJumpStatus");document.getElementById("jumpToDate").addEventListener("click",()=>{const chosen=jumpDateInput.value;if(!chosen){jumpDateStatus.textContent="Choose a date first.";return}const target=[...messages.querySelectorAll(".message")].find(row=>row.dataset.date===chosen);if(!target){jumpDateStatus.textContent="No messages on that date.";return}target.scrollIntoView({behavior:"smooth",block:"start"});jumpDateStatus.textContent="Jumped to "+new Date(chosen+"T12:00:00").toLocaleDateString([],{day:"numeric",month:"long",year:"numeric"})});
-// Keep the three full-screen menus consistent and stop the page behind them from scrolling.
-const menuDetails=[...document.querySelectorAll(".updates, #appearanceSettings, #backgroundSettings")];
-const menuPanels=document.querySelectorAll(".updates-panel,.appearance-panel,.background-panel");
+const updateContainer=document.querySelector(".updates-panel");if(updateContainer){const entries=[...updateContainer.querySelectorAll(".update-entry")];entries.sort((a,b)=>new Date(b.querySelector("time")?.dateTime||0)-new Date(a.querySelector("time")?.dateTime||0));const foot=updateContainer.querySelector(".updates-foot");entries.forEach(entry=>updateContainer.insertBefore(entry,foot||null));}
+// Keep the five full-screen menus consistent and stop the page behind them from scrolling.
+const menuDetails=[...document.querySelectorAll(".updates, #appearanceSettings, #backgroundSettings, #translationNav, #transmissionNav")];
+const menuPanels=document.querySelectorAll(".updates-panel,.appearance-panel,.background-panel,.translation-panel,.transmission-panel");
 menuPanels.forEach(panel=>{
  if(panel.querySelector(".panel-close"))return;
  const close=document.createElement("button");
