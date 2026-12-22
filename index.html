@@ -448,9 +448,14 @@ function sendTerminal(text){if(!text.trim())return;queueMessage(TERM_PREFIX+text
 document.getElementById("terminalForm").addEventListener("submit",ev=>{ev.preventDefault();const v=document.getElementById("terminalInput");sendTerminal(v.value);v.value=""});
 document.getElementById("terminalClose").addEventListener("click",()=>terminal.classList.remove("active"));
 
+const translationNav=document.getElementById("translationNav");
 const transmissionNav=document.getElementById("transmissionNav");
 const transmissionStatus=document.getElementById("transmissionStatus");
-function revealTransmissionTools(){transmissionNav.hidden=false;transmissionStatus.textContent="Received";}
+function revealTransmissionTools(){
+ translationNav.hidden=false;
+ transmissionNav.hidden=false;
+ transmissionStatus.textContent="Received";
+}
 try{if(localStorage.getItem("eveai.phantom01.transmission.v1")==="played")revealTransmissionTools()}catch{}
 const RELAY_URL="wss://phantom-relay.pagey101212.workers.dev/ws";
 const chat=document.getElementById("chat");
