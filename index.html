@@ -487,12 +487,9 @@ let phantomTransmissionPlayed=false;
 function checkPhantomTransmission(){
  if(phantomTransmissionPlayed)return;
  try{if(localStorage.getItem(PHANTOM_TRANSMISSION_KEY)==="played"){phantomTransmissionPlayed=true;return}}catch{}
- const cutoff=Date.now()-24*60*60*1000;
- const recentCount=[...messages.querySelectorAll(".message")].filter(row=>{
-  const timestamp=Number(row.dataset.timestamp);
-  return Number.isFinite(timestamp)&&timestamp>=cutoff&&timestamp<=Date.now();
- }).length;
- if(recentCount<20)return;
+ // Count the complete chat history; this trigger has no time limit.
+ const allTimeCount=messages.querySelectorAll(".message").length;
+ if(allTimeCount<20)return;
  phantomTransmissionPlayed=true;
  try{localStorage.setItem(PHANTOM_TRANSMISSION_KEY,"played")}catch{}
  renderMessage({id:"phantom-01-transmission",role:"phantom",text:PHANTOM_TRANSMISSION_TEXT,timestamp:Date.now()});
