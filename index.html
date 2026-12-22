@@ -327,15 +327,23 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){.phase-orbit,.phase-orbit:before,.phase-orbit:after,.phase-live,.terminal-overlay:before{animation:none}}
 
 /* During unlocking, keep the animation inside the open navigation drawer. */
-.terminal-overlay.drawer-phase{inset:58px auto 0 0;width:min(320px,86vw);height:auto;z-index:1000;background:radial-gradient(ellipse at center,#210b12 0%,#09090d 52%,#020305 100%);padding:14px;box-sizing:border-box}
-.terminal-overlay.drawer-phase:after{inset:8px}
-.terminal-overlay.drawer-phase .phase{width:100%;padding:18px 12px}
-.terminal-overlay.drawer-phase .phase-orbit{width:86px;height:86px;margin-bottom:16px}
-.terminal-overlay.drawer-phase .phase-core{width:44px;height:44px}
-.terminal-overlay.drawer-phase .phase-core span{font-size:22px}
-.terminal-overlay.drawer-phase .phase-status{font-size:14px;letter-spacing:2px;gap:7px}
-.terminal-overlay.drawer-phase .phase-kicker{font-size:8px;letter-spacing:1.5px;margin-bottom:14px}
-.terminal-overlay.drawer-phase .phase-foot{font-size:7px;letter-spacing:1px}
+.terminal-overlay.drawer-phase{inset:58px auto 0 0;width:min(320px,86vw);height:auto;z-index:1300;background:radial-gradient(ellipse at 50% 38%,#351018 0%,#13090e 48%,#050509 100%);padding:18px 14px;box-sizing:border-box}
+.terminal-overlay.drawer-phase:before{inset:-35%;background:repeating-linear-gradient(0deg,transparent 0 5px,#ff344014 6px),repeating-linear-gradient(90deg,transparent 0 26px,#ff46560d 27px),linear-gradient(115deg,transparent 30%,#ff24302b 48%,transparent 66%),radial-gradient(ellipse at center,transparent 0 22%,#ff26331c 22.3% 22.6%,transparent 23% 42%,#ff263318 42.3% 42.6%,transparent 43%);animation:phaseScan 2.8s linear infinite,drawerPulse 4s ease-in-out infinite}
+.terminal-overlay.drawer-phase:after{inset:10px;border-color:#ff59666b;box-shadow:inset 0 0 28px #ff26331a,0 0 24px #ff26331a}
+.terminal-overlay.drawer-phase .phase{width:100%;max-width:300px;margin:auto;padding:clamp(28px,7vh,58px) 14px;border-color:#ff59665c;background:linear-gradient(160deg,#160b10ed,#07070bea);box-shadow:0 0 35px #ff183033,inset 0 0 30px #ff18301c}
+.terminal-overlay.drawer-phase .phase-orbit{width:clamp(112px,34vw,148px);height:clamp(112px,34vw,148px);margin:0 auto clamp(26px,6vh,44px);box-shadow:0 0 35px #ff263355,inset 0 0 28px #ff263333;animation:orbitPulse 1.4s ease-in-out infinite,orbitTilt 8s linear infinite}
+.terminal-overlay.drawer-phase .phase-orbit:before{inset:12px;border-width:2px;animation:orbitSpin 3.5s linear infinite}
+.terminal-overlay.drawer-phase .phase-orbit:after{inset:-13px;border-style:dotted;animation:orbitSpin 6s linear infinite reverse}
+.terminal-overlay.drawer-phase .phase-core{width:clamp(54px,17vw,72px);height:clamp(54px,17vw,72px);box-shadow:0 0 34px #ff304a99}
+.terminal-overlay.drawer-phase .phase-core span{font-size:clamp(28px,8vw,38px);animation:coreFlicker 2.2s steps(2,end) infinite}
+.terminal-overlay.drawer-phase .phase-status{font-size:clamp(14px,4vw,18px);letter-spacing:3px;gap:9px}
+.terminal-overlay.drawer-phase .phase-live{width:8px;height:8px;animation:liveBlink .45s steps(2,end) infinite}
+.terminal-overlay.drawer-phase .terminal-progress{height:7px;margin:clamp(24px,5vh,38px) 0 14px;box-shadow:0 0 15px #ff304a55}
+.terminal-overlay.drawer-phase .phase-kicker{font-size:9px;letter-spacing:2px;margin-bottom:clamp(24px,5vh,38px)}
+.terminal-overlay.drawer-phase .phase-foot{font-size:8px;letter-spacing:1.3px}
+@keyframes drawerPulse{50%{filter:brightness(1.35)}}
+@keyframes orbitTilt{to{transform:rotate(360deg)}}
+@keyframes coreFlicker{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.8}}
 </style>
 </head>
 <body>
