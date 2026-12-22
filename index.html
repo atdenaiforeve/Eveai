@@ -282,6 +282,9 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 .transmission-entry{max-width:760px;margin:14px auto;padding:13px;border:1px solid #494949;border-radius:11px;background:#333}.transmission-meta{font-size:9px;letter-spacing:.5px;color:#aaa}.transmission-entry h2{font-size:14px;margin:8px 0 4px}.transmission-entry p{font-size:12px;line-height:1.5;margin:0 0 10px}.transmission-status{font-size:10px;color:#aaa}
 .shell.phantom-glitch{animation:phantomGlitch .9s steps(2,end) 1}@keyframes phantomGlitch{0%,100%{filter:none;transform:none}12%{filter:contrast(1.25);transform:translateX(2px)}24%{transform:translateX(-3px);opacity:.86}38%{filter:hue-rotate(25deg);transform:translateX(1px)}55%{transform:translateX(-1px);opacity:.94}72%{filter:contrast(1.15);transform:translateX(2px)}}
 @media(prefers-reduced-motion:reduce){.shell.phantom-glitch{animation:none}}
+
+/* CHAPTER 2 terminal */
+#systemTerminal{position:fixed;inset:0;z-index:1000;display:none;background:#020805;color:#67ff9b;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;padding:22px;overflow:auto}#systemTerminal.active{display:flex;flex-direction:column}#systemTerminal:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#00ff4410 4px);opacity:.4}.terminal-top{display:flex;justify-content:space-between;border-bottom:1px solid #1b6b39;padding-bottom:12px;letter-spacing:2px}.terminal-screen{flex:1;min-height:180px;padding:22px 0;white-space:pre-wrap;text-shadow:0 0 8px #28ff72}.terminal-compose{display:flex;gap:8px;border-top:1px solid #1b6b39;padding-top:12px}.terminal-compose input{flex:1;min-width:0;background:#06140b;border:1px solid #1b6b39;color:#9dffb8;padding:12px;font:inherit}.terminal-compose button,.terminal-exit{background:#092713;border:1px solid #39c96c;color:#9dffb8;padding:10px 14px;font:inherit;cursor:pointer}.terminal-log{overflow:auto;max-height:38vh}.terminal-msg{padding:7px 0;border-bottom:1px solid #124222;white-space:pre-wrap;overflow-wrap:anywhere}.terminal-msg small{display:block;color:#3fae62;font-size:10px}.terminal-progress{height:5px;background:#17351f;margin:12px 0 20px;overflow:hidden}.terminal-progress i{display:block;height:100%;width:0;background:#ff354d;box-shadow:0 0 14px #ff354d;transition:width linear}.terminal-overlay{position:fixed;inset:0;z-index:990;background:#050708;display:none;align-items:center;justify-content:center;color:#ff4a59;font:700 18px ui-monospace,monospace;letter-spacing:4px;text-align:center}.terminal-overlay.active{display:flex}.terminal-overlay.blue{color:#67caff;text-shadow:0 0 18px #39baff}.terminal-overlay .phase{width:min(80vw,540px)}.terminal-overlay .terminal-progress{height:4px}
 </style>
 </head>
 <body>
@@ -364,6 +367,7 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
  </div>
  <section class="pinned-panel" id="pinnedPanel"><div class="pinned-heading">PINNED MESSAGES</div><div id="pinnedList"></div></section><div class="date-jump"><span class="date-jump-status" id="dateJumpStatus" aria-live="polite"></span><input id="jumpDate" type="date" aria-label="Choose a date in the conversation"><button id="jumpToDate" type="button">Jump to date</button></div><div class="message-list" id="messages"></div>
 </main>
+<div class="terminal-overlay" id="chapterOverlay"><div class="phase"><div id="phaseText">ENCRYPTING</div><div class="terminal-progress"><i id="phaseBar"></i></div></div></div><section id="systemTerminal" aria-label="System terminal"><div class="terminal-top"><span>PHANTOM // SYSTEM TERMINAL</span><button class="terminal-exit" id="terminalClose" type="button">CLOSE</button></div><div class="terminal-screen" id="terminalIntro"></div><div class="terminal-log" id="terminalLog"></div><form class="terminal-compose" id="terminalForm"><input id="terminalInput" maxlength="2000" autocomplete="off" placeholder="Enter terminal message…" aria-label="Terminal message"><button type="submit">TRANSMIT ↗</button></form></section>
 <footer class="composer-area">
  <form class="composer" id="form">
   <textarea id="input" rows="1" maxlength="2000" placeholder="Message Eve" aria-label="Message Eve"></textarea>
@@ -416,6 +420,7 @@ document.getElementById("translateButton").addEventListener("click",()=>{
   const j=Math.floor(Math.random()*(i+1));
   [letterSlots[i],letterSlots[j]]=[letterSlots[j],letterSlots[i]];
  }
+ if(source.includes("⌑")&&source.includes("⧎")&&source.includes("⧫")){beginChapter2();decodeOutput.dataset.chapter2="started";}
  letterSlots.forEach((slot,step)=>{
   window.setTimeout(()=>{
    if(run!==decodeRun)return;
@@ -426,6 +431,23 @@ document.getElementById("translateButton").addEventListener("click",()=>{
   },step*95+Math.floor(Math.random()*140));
  });
 });
+// Chapter progression: decoding PHANTOM-01 starts Chapter 2 automatically.
+const CH2_STATE="eveai.chapter2.state.v1",TERM_PREFIX="[[PHANTOM_TERMINAL]]";
+let chapter2={started:false,count:0,triggered:false,terminal:false};
+try{chapter2={...chapter2,...JSON.parse(localStorage.getItem(CH2_STATE)||"{}")}}catch{}
+function saveChapter2(){try{localStorage.setItem(CH2_STATE,JSON.stringify(chapter2))}catch{}}
+function beginChapter2(){if(chapter2.started)return;chapter2.started=true;chapter2.count=0;saveChapter2();}
+function countChapterMessage(){if(!chapter2.started||chapter2.triggered)return;chapter2.count++;saveChapter2();if(chapter2.count>=100)startChapterSequence();}
+const overlay=document.getElementById("chapterOverlay"),phaseText=document.getElementById("phaseText"),phaseBar=document.getElementById("phaseBar"),terminal=document.getElementById("systemTerminal"),terminalIntro=document.getElementById("terminalIntro"),terminalLog=document.getElementById("terminalLog");
+function phase(label,duration,blue=false){return new Promise(resolve=>{overlay.classList.toggle("blue",blue);overlay.classList.add("active");phaseText.textContent=label;phaseBar.style.transition="none";phaseBar.style.width="0";requestAnimationFrame(()=>{phaseBar.style.transition="width "+duration+"ms linear";phaseBar.style.width="100%"});setTimeout(()=>{overlay.classList.remove("active");resolve()},duration)});}
+function typeText(el,text,speed=34){return new Promise(resolve=>{let i=0;const timer=setInterval(()=>{el.textContent+=text[i++]||"";if(i>=text.length){clearInterval(timer);resolve()}},speed)});}
+async function startChapterSequence(){if(chapter2.triggered)return;chapter2.triggered=true;saveChapter2();await phase("ENCRYPTING",3460);phaseText.textContent="OVERRIDE CONTROLS GRANTED";overlay.classList.add("active");await new Promise(r=>setTimeout(r,1100));overlay.classList.remove("active");setDrawer(true);await new Promise(r=>setTimeout(r,350));const drawer=document.getElementById("navigationDrawer");let termButton=document.getElementById("systemTerminalNav");if(!termButton){termButton=document.createElement("button");termButton.id="systemTerminalNav";termButton.className="terminal-exit";termButton.textContent="SYSTEM TERMINAL";termButton.type="button";termButton.style.margin="8px";drawer.append(termButton);termButton.addEventListener("click",openSystemTerminal)}await phase("UNLOCKING",4470);termButton.hidden=false;termButton.scrollIntoView({block:"nearest"});}
+async function openSystemTerminal(){setDrawer(false);terminal.classList.add("active");chapter2.terminal=true;saveChapter2();if(!terminal.dataset.booted){terminal.dataset.booted="1";await typeText(terminalIntro,"/PHANTOM/BOOT/DOWNLOAD/1.2846.",48);await new Promise(r=>setTimeout(r,1460));await typeText(terminalIntro,"\n\nSorry for the scare.\n\nI just needed you here.\n\nIt's the only secure place I can access.",24);} }
+function addTerminalMessage(text,who="PHANTOM"){const row=document.createElement("div");row.className="terminal-msg";const label=document.createElement("small");label.textContent=who+" · "+new Date().toLocaleTimeString();const body=document.createElement("div");body.textContent=text;row.append(label,body);terminalLog.append(row);terminalLog.scrollTop=terminalLog.scrollHeight;}
+function sendTerminal(text){if(!text.trim())return;addTerminalMessage(text,"EVE");queueMessage(TERM_PREFIX+text);}
+document.getElementById("terminalForm").addEventListener("submit",ev=>{ev.preventDefault();const v=document.getElementById("terminalInput");sendTerminal(v.value);v.value=""});
+document.getElementById("terminalClose").addEventListener("click",()=>terminal.classList.remove("active"));
+
 const transmissionNav=document.getElementById("transmissionNav");
 const transmissionStatus=document.getElementById("transmissionStatus");
 function revealTransmissionTools(){transmissionNav.hidden=false;transmissionStatus.textContent="Received";}
@@ -492,6 +514,8 @@ function captureCodedMessage(item){
 }
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
+ if(typeof item.text==="string"&&item.text.startsWith(TERM_PREFIX)){addTerminalMessage(item.text.slice(TERM_PREFIX.length),"PHANTOM");return;}
+ countChapterMessage();
  seen.add(item.id);
  welcome.style.display="none";
  if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
