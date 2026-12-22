@@ -321,7 +321,7 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
    </section>
   </details>
 
-  <details class="translation-nav" id="translationNav">
+  <details class="translation-nav" id="translationNav" hidden>
    <summary>Translation</summary>
    <section class="translation-panel" aria-label="Symbol cipher translation">
     <button class="panel-close" type="button">Close</button>
@@ -501,7 +501,7 @@ function checkPhantomTransmission(){
 }
 const CAPTURED_CIPHER_KEY="eveai.translation.captured.v1";
 function captureCodedMessage(item){
- if(!item||item.role!=="operator"||typeof item.text!=="string")return;
+ if(!item||!["operator","phantom"].includes(item.role)||typeof item.text!=="string")return;
  const hasCipher=[...item.text].some(symbol=>symbolToLetter.has(symbol));
  if(!hasCipher)return;
  let captured=[];
