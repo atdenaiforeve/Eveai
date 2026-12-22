@@ -333,7 +333,7 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
    <section class="transmission-panel" aria-label="Transmission list">
     <button class="panel-close" type="button">Close</button><div class="section-title">Transmission List</div>
     <p class="section-description">Recorded transmissions received by Eve.</p>
-    <article class="transmission-entry"><div class="transmission-meta">PHANTOM-01 · FIRST TRANSMISSION</div><h2>I see you.</h2><p>It's looking.<br>I need your help.</p><span class="transmission-status" id="transmissionStatus">Not yet received</span></article>
+    <article class="transmission-entry"><div class="transmission-meta">PHANTOM-01 · FIRST TRANSMISSION</div><h2>I see you.</h2><p>It's looking.<br>I need your help.<br>Don't tell Ayden.</p><span class="transmission-status" id="transmissionStatus">Not yet received</span></article>
    </section>
   </details>
   <details class="appearance-settings" id="appearanceSettings"><summary>Appearance</summary><section class="appearance-panel" aria-label="Chat appearance settings"><div class="background-title">Reading preferences</div><label class="setting-row">Text size <input id="textSize" type="range" min="13" max="20" value="15"></label><label class="setting-row">Message spacing <select id="messageSpacing"><option value="16">Compact</option><option value="25" selected>Comfortable</option><option value="36">Relaxed</option></select></label><label class="setting-row">Reading comfort <select id="readingComfort"><option value="normal" selected>Standard</option><option value="wide">Wider messages</option><option value="soft">Softer contrast</option></select></label><button class="background-reset" id="resetAppearance" type="button">Reset appearance</button></section></details>
@@ -460,7 +460,7 @@ connect();
 }
 function renderPinned(){const panel=document.getElementById("pinnedPanel"),list=document.getElementById("pinnedList");list.replaceChildren();panel.classList.toggle("has-items",pinned.length>0);pinned.forEach(item=>{const row=document.createElement("div");row.className="pinned-item";const text=document.createElement("span");text.textContent=item.text;const unpin=document.createElement("button");unpin.textContent="Unpin";unpin.addEventListener("click",()=>{pinned=pinned.filter(x=>x.id!==item.id);savePinned();renderPinned();renderMessagesPinStates()});row.append(text,unpin);list.append(row)})}function renderMessagesPinStates(){messages.querySelectorAll(".message").forEach(row=>{const button=row.querySelector(".pin-message");if(button)button.textContent=pinned.some(x=>x.id===row.dataset.messageId)?"Unpin":"Pin"})}
 const PHANTOM_TRANSMISSION_KEY="eveai.phantom01.transmission.v1";
-const PHANTOM_TRANSMISSION_TEXT="⌑   ⧫ ⊙ ⊙   ⧎ ⌯ ⧊.\n\n⌑ ⧉ ' ⧫   ⌘ ⌯ ⌯ ⊿ ⌑ ⊛ ⟁.\n\n⌑   ⊛ ⊙ ⊙ ⌖   ⧎ ⌯ ⧊ ⧗   ⋇ ⊙ ⌘ ⌰.";
+const PHANTOM_TRANSMISSION_TEXT="⌑   ⧫ ⊙ ⊙   ⧎ ⌯ ⧊.\n\n⌑ ⧉ ' ⧫   ⌘ ⌯ ⌯ ⊿ ⌑ ⊛ ⟁.\n\n⌑   ⊛ ⊙ ⊙ ⌖   ⧎ ⌯ ⧊ ⧗   ⋇ ⊙ ⌘ ⌰.\n\n⌖ ⌯ ⊛ ' ⧉   ⧉ ⊙ ⌘ ⌘   ⌁ ⧎ ⌖ ⊙ ⊛.";
 let phantomTransmissionPlayed=false;
 function checkPhantomTransmission(){
  if(phantomTransmissionPlayed)return;
