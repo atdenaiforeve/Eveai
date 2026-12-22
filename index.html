@@ -398,8 +398,11 @@ document.getElementById("translateButton").addEventListener("click",()=>{
  const run=++decodeRun;
  decodeOutput.replaceChildren();
  if(!source.trim()){decodeOutput.textContent="Enter a coded message first.";return;}
+ // Single spaces separate encoded letters; runs of 2+ spaces separate words.
+ // Remove letter separators, retain one word space, and keep line breaks.
+ const normalizedSource=source.replace(/ {2,}/g," ").replace(/(?<!\\n) (?=[^\\n])/g,"");
  const letterSlots=[];
- const nodes=[...source].map((symbol,index)=>{
+ const nodes=[...normalizedSource].map((symbol,index)=>{
   const node=document.createElement("span");
   node.className="decode-char";
   const decodedLetter=symbolToLetter.get(symbol);
