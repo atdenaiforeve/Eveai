@@ -509,11 +509,14 @@ function captureCodedMessage(item){
  captured.push(item.id);
  try{localStorage.setItem(CAPTURED_CIPHER_KEY,JSON.stringify(captured.slice(-200)))}catch{}
 }
-const CH2_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_2]]";
+const CH2_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_2]]",CH2_TEST_SEEN_KEY="eveai.chapter2.test.commands.v1";
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  if(item.text===CH2_TEST_COMMAND){
   seen.add(item.id);
+  let handled=[];try{handled=JSON.parse(localStorage.getItem(CH2_TEST_SEEN_KEY)||"[]")}catch{}
+  if(handled.includes(item.id))return;
+  handled.push(item.id);try{localStorage.setItem(CH2_TEST_SEEN_KEY,JSON.stringify(handled.slice(-100)))}catch{}
   chapter2.started=true;chapter2.startedAt=Date.now();chapter2.count=0;chapter2.countedIds=[];chapter2.triggered=false;chapter2.terminal=false;saveChapter2();
   startChapterSequence();
   return;
