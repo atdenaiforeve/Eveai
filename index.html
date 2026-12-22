@@ -509,8 +509,15 @@ function captureCodedMessage(item){
  captured.push(item.id);
  try{localStorage.setItem(CAPTURED_CIPHER_KEY,JSON.stringify(captured.slice(-200)))}catch{}
 }
+const CH2_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_2]]";
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
+ if(item.text===CH2_TEST_COMMAND){
+  seen.add(item.id);
+  chapter2.started=true;chapter2.startedAt=Date.now();chapter2.count=0;chapter2.countedIds=[];chapter2.triggered=false;chapter2.terminal=false;saveChapter2();
+  startChapterSequence();
+  return;
+ }
  if(typeof item.text==="string"&&item.text.startsWith(TERM_PREFIX)){seen.add(item.id);addTerminalMessage(item.text.slice(TERM_PREFIX.length),"PHANTOM");return;}
  countChapterMessage(item);
  seen.add(item.id);
@@ -728,14 +735,21 @@ const updateContainer=document.querySelector(".updates-panel");if(updateContaine
 const menuDetails=[...document.querySelectorAll(".updates, #appearanceSettings, #backgroundSettings, #translationNav, #transmissionNav")];
 const menuPanels=document.querySelectorAll(".updates-panel,.appearance-panel,.background-panel,.translation-panel,.transmission-panel");
 menuPanels.forEach(panel=>{
- if(panel.querySelector(".panel-close"))return;
- const close=document.createElement("button");
- close.type="button";
- close.className="panel-close";
- close.textContent="Close";
- close.setAttribute("aria-label","Close menu");
- close.addEventListener("click",()=>panel.closest("details")?.removeAttribute("open"));
- panel.prepend(close);
+ let close=panel.querySelector(".panel-close");
+ if(!close){
+  close=document.createElement("button");
+  close.type="button";
+  close.className="panel-close";
+  close.textContent="Close";
+  close.setAttribute("aria-label","Close menu");
+  panel.prepend(close);
+ }
+ close.addEventListener("click",()=>{
+  const owner=panel.closest("details");
+  if(owner)owner.removeAttribute("open");
+  syncMenuState();
+  setDrawer(false);
+ });
 });
 function syncMenuState(){
  const active=menuDetails.find(item=>item.open);
