@@ -460,7 +460,7 @@ connect();
 }
 function renderPinned(){const panel=document.getElementById("pinnedPanel"),list=document.getElementById("pinnedList");list.replaceChildren();panel.classList.toggle("has-items",pinned.length>0);pinned.forEach(item=>{const row=document.createElement("div");row.className="pinned-item";const text=document.createElement("span");text.textContent=item.text;const unpin=document.createElement("button");unpin.textContent="Unpin";unpin.addEventListener("click",()=>{pinned=pinned.filter(x=>x.id!==item.id);savePinned();renderPinned();renderMessagesPinStates()});row.append(text,unpin);list.append(row)})}function renderMessagesPinStates(){messages.querySelectorAll(".message").forEach(row=>{const button=row.querySelector(".pin-message");if(button)button.textContent=pinned.some(x=>x.id===row.dataset.messageId)?"Unpin":"Pin"})}
 const PHANTOM_TRANSMISSION_KEY="eveai.phantom01.transmission.v1";
-const PHANTOM_TRANSMISSION_TEXT="⌑ ⧫ ⊙ ⊙ ⧎ ⌯ ⧊.\n\n⌑ ' ⧉ ⧫   ⌘ ⌯ ⌯ ⊿ ⌑ ⊛ ⟁.\n\n⌑   ⊛ ⊙ ⊙ ⌖   ⧎ ⌯ ⧊ ⧗   ⋇ ⊙ ⌘ ⌰.";
+const PHANTOM_TRANSMISSION_TEXT="⌑   ⧫ ⊙ ⊙   ⧎ ⌯ ⧊.\n\n⌑ ' ⧉ ⧫   ⌘ ⌯ ⌯ ⊿ ⌑ ⊛ ⟁.\n\n⌑   ⊛ ⊙ ⊙ ⌖   ⧎ ⌯ ⧊ ⧗   ⋇ ⊙ ⌘ ⌰.";
 let phantomTransmissionPlayed=false;
 function checkPhantomTransmission(){
  if(phantomTransmissionPlayed)return;
