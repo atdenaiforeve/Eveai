@@ -211,18 +211,34 @@ connect();
  reconnectDelay=Math.min(reconnectDelay*2,MAX_RECONNECT_DELAY);
 }
 function renderPinned(){const panel=document.getElementById("pinnedPanel"),list=document.getElementById("pinnedList");list.replaceChildren();panel.classList.toggle("has-items",pinned.length>0);pinned.forEach(item=>{const row=document.createElement("div");row.className="pinned-item";const text=document.createElement("span");text.textContent=item.text;const unpin=document.createElement("button");unpin.textContent="Unpin";unpin.addEventListener("click",()=>{pinned=pinned.filter(x=>x.id!==item.id);savePinned();renderPinned();renderMessagesPinStates()});row.append(text,unpin);list.append(row)})}function renderMessagesPinStates(){messages.querySelectorAll(".message").forEach(row=>{const button=row.querySelector(".pin-message");if(button)button.textContent=pinned.some(x=>x.id===row.dataset.messageId)?"Unpin":"Pin"})}
+const PHANTOM_TRANSMISSION_KEY="eveai.phantom01.transmission.v1";
+const PHANTOM_TRANSMISSION_TEXT="I see you.\nIt's looking.\nI need your help.";
+let phantomTransmissionPlayed=false;
+function checkPhantomTransmission(){
+ if(phantomTransmissionPlayed)return;
+ try{if(localStorage.getItem(PHANTOM_TRANSMISSION_KEY)==="played"){phantomTransmissionPlayed=true;return}}catch{}
+ const cutoff=Date.now()-24*60*60*1000;
+ const recentCount=[...messages.querySelectorAll(".message")].filter(row=>{
+  const timestamp=Number(row.dataset.timestamp);
+  return Number.isFinite(timestamp)&&timestamp>=cutoff&&timestamp<=Date.now();
+ }).length;
+ if(recentCount<20)return;
+ phantomTransmissionPlayed=true;
+ try{localStorage.setItem(PHANTOM_TRANSMISSION_KEY,"played")}catch{}
+ renderMessage({id:"phantom-01-transmission",role:"phantom",text:PHANTOM_TRANSMISSION_TEXT,timestamp:Date.now()});
+}
 function renderMessage(item){
  if(!item||!item.id||seen.has(item.id))return;
  seen.add(item.id);
  welcome.style.display="none";
  if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
  const row=document.createElement("article");
- row.className="message "+(item.role==="recipient"?"user":"operator");row.dataset.messageId=item.id;const messageDate=new Date(Number(item.timestamp));row.dataset.date=[messageDate.getFullYear(),String(messageDate.getMonth()+1).padStart(2,"0"),String(messageDate.getDate()).padStart(2,"0")].join("-");
+ row.className="message "+(item.role==="recipient"?"user":"operator");row.dataset.messageId=item.id;row.dataset.timestamp=String(Number(item.timestamp)||Date.now());const messageDate=new Date(Number(item.timestamp));row.dataset.date=[messageDate.getFullYear(),String(messageDate.getMonth()+1).padStart(2,"0"),String(messageDate.getDate()).padStart(2,"0")].join("-");
  const content=document.createElement("div");
  content.className="message-content";
  const label=document.createElement("div");
  label.className="message-label";
- label.textContent=(item.role==="recipient"?"You":"Eve")+" · "+fmt(item.timestamp);
+ label.textContent=(item.role==="recipient"?"You":item.role==="phantom"?"PHANTOM":"Eve")+" · "+fmt(item.timestamp);
  const body=document.createElement("div");
  body.className="message-text";
  body.textContent=item.text;
@@ -256,8 +272,8 @@ function connect(){
  current.addEventListener("message",event=>{
   if(socket!==current)return;
   let data;try{data=JSON.parse(event.data)}catch{return}
-  if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);data.messages.filter(x=>x.role==="operator").forEach(x=>sendReceipt(x.id));deliverPending();chat.scrollTop=chat.scrollHeight}
-  if(data.type==="message"){renderMessage(data.message);if(data.message&&data.message.role==="operator")sendReceipt(data.message.id)}
+  if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);data.messages.filter(x=>x.role==="operator").forEach(x=>sendReceipt(x.id));checkPhantomTransmission();deliverPending();chat.scrollTop=chat.scrollHeight}
+  if(data.type==="message"){renderMessage(data.message);checkPhantomTransmission();if(data.message&&data.message.role==="operator")sendReceipt(data.message.id)}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
   if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent="Delivered"}
