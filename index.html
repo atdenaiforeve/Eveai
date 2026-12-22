@@ -305,7 +305,15 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 
 /* Chapter 2 cinematic security interface */
 .terminal-overlay{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at center,#210b12 0%,#09090d 46%,#020305 100%);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:normal}
-.terminal-overlay:before{content:"";position:absolute;inset:-50%;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,#ff34400b 4px),linear-gradient(115deg,transparent 35%,#ff243018 50%,transparent 65%);animation:phaseScan 5s linear infinite}
+.terminal-overlay:before{content:"";position:absolute;inset:-50%;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,#ff34400b 4px),linear-gradient(115deg,transparent 35%,#ff243018 50%,transparent 65%),repeating-linear-gradient(90deg,transparent 0 44px,#ff46560a 45px 46px),repeating-linear-gradient(0deg,transparent 0 44px,#ff46560a 45px 46px),radial-gradient(ellipse at center,transparent 0 24%,#ff26330c 24.2% 24.5%,transparent 24.8% 39%,#ff26330b 39.2% 39.5%,transparent 39.8%);animation:phaseScan 5s linear infinite}
+.terminal-overlay .phase{width:min(84vw,520px);padding:clamp(28px,6vh,64px) 26px;border-radius:2px}
+.terminal-overlay .phase-orbit{width:clamp(126px,24vw,190px);height:clamp(126px,24vw,190px);margin-bottom:clamp(24px,5vh,48px)}
+.terminal-overlay .phase-core{width:clamp(62px,12vw,86px);height:clamp(62px,12vw,86px)}
+.terminal-overlay .phase-core span{font-size:clamp(30px,5vw,44px)}
+.terminal-overlay .phase-kicker{font-size:10px;letter-spacing:4px;margin-bottom:clamp(22px,4vh,38px)}
+.terminal-overlay .terminal-progress{height:7px;margin:clamp(22px,4vh,36px) 0 14px}
+.terminal-overlay .phase-foot{font-size:9px;letter-spacing:2px}
+
 .terminal-overlay:after{content:"";position:absolute;inset:18px;border:1px solid #ff42502b;clip-path:polygon(0 0,18% 0,18% 1px,82% 1px,82% 0,100% 0,100% 18%,calc(100% - 1px) 18%,calc(100% - 1px) 82%,100% 82%,100% 100%,82% 100%,82% calc(100% - 1px),18% calc(100% - 1px),18% 100%,0 100%,0 82%,1px 82%,1px 18%,0 18%);pointer-events:none}
 .terminal-overlay .phase{position:relative;width:min(84vw,440px);padding:24px 18px;border:1px solid #ff43502b;background:#09090dcc;box-shadow:0 0 50px #ff18301c,inset 0 0 35px #ff18300b;backdrop-filter:blur(5px)}
 .phase-kicker,.phase-foot{font-size:9px;letter-spacing:3px;color:#a85b65}.phase-kicker{margin-bottom:20px}.phase-orbit{width:118px;height:118px;margin:0 auto 22px;border:1px solid #ff46565c;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 24px #ff26332a,inset 0 0 22px #ff26331c;animation:orbitPulse 2s ease-in-out infinite}
@@ -319,7 +327,7 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){.phase-orbit,.phase-orbit:before,.phase-orbit:after,.phase-live,.terminal-overlay:before{animation:none}}
 
 /* During unlocking, keep the animation inside the open navigation drawer. */
-.terminal-overlay.drawer-phase{inset:50px auto 0 0;width:min(320px,88vw);height:auto;z-index:1300;background:radial-gradient(ellipse at center,#210b12 0%,#09090d 52%,#020305 100%);padding:14px;box-sizing:border-box}
+.terminal-overlay.drawer-phase{inset:58px auto 0 0;width:min(320px,86vw);height:auto;z-index:1000;background:radial-gradient(ellipse at center,#210b12 0%,#09090d 52%,#020305 100%);padding:14px;box-sizing:border-box}
 .terminal-overlay.drawer-phase:after{inset:8px}
 .terminal-overlay.drawer-phase .phase{width:100%;padding:18px 12px}
 .terminal-overlay.drawer-phase .phase-orbit{width:86px;height:86px;margin-bottom:16px}
