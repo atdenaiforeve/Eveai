@@ -416,6 +416,83 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
  overflow-y:auto;
 }
 
+ 
+/* Responsive fit for every Chapter loading phase, not only UNLOCKING.
+   The overlay becomes the sizing container; all artwork scales from its real bounds. */
+.terminal-overlay{
+ container-type:size;
+ box-sizing:border-box;
+ padding:clamp(8px,2.5cqh,22px) clamp(8px,2.5cqw,22px);
+}
+.terminal-overlay:after{
+ inset:clamp(7px,2.2cqh,18px) clamp(7px,2.2cqw,18px);
+}
+.terminal-overlay .phase{
+ width:min(84cqw,440px);
+ max-width:100%;
+ max-height:calc(100cqh - clamp(16px,5cqh,44px));
+ padding:clamp(10px,4cqh,26px) clamp(10px,4cqw,20px);
+ box-sizing:border-box;
+ overflow-x:hidden;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+.terminal-overlay .phase-kicker{
+ font-size:clamp(7px,2.2cqw,10px);
+ letter-spacing:clamp(1px,.8cqw,4px);
+ margin-bottom:clamp(8px,3cqh,20px);
+ overflow-wrap:anywhere;
+}
+.terminal-overlay .phase-orbit{
+ width:clamp(64px,min(27cqw,22cqh),148px);
+ height:clamp(64px,min(27cqw,22cqh),148px);
+ margin:0 auto clamp(10px,3.5cqh,24px);
+}
+.terminal-overlay .phase-orbit:before{inset:clamp(5px,2cqw,12px)}
+.terminal-overlay .phase-orbit:after{inset:clamp(-10px,-2cqw,-5px)}
+.terminal-overlay .phase-core{
+ width:clamp(34px,min(13cqw,11cqh),72px);
+ height:clamp(34px,min(13cqw,11cqh),72px);
+}
+.terminal-overlay .phase-core span{font-size:clamp(18px,min(7cqw,6cqh),38px)}
+.terminal-overlay .phase-status{
+ gap:clamp(5px,2cqw,12px);
+ font-size:clamp(11px,min(4.2cqw,3.8cqh),20px);
+ letter-spacing:clamp(1px,.9cqw,4px);
+ overflow-wrap:anywhere;
+}
+.terminal-overlay .phase-live{
+ width:clamp(4px,1.5cqw,8px);
+ height:clamp(4px,1.5cqw,8px);
+ flex:0 0 auto;
+}
+.terminal-overlay .terminal-progress{
+ height:clamp(3px,1.4cqh,7px);
+ margin:clamp(9px,3cqh,18px) 0 clamp(6px,1.8cqh,12px);
+}
+.terminal-overlay .phase-foot{
+ gap:8px;
+ font-size:clamp(6px,1.8cqw,9px);
+ letter-spacing:clamp(.4px,.45cqw,2px);
+ flex-wrap:wrap;
+}
+.terminal-overlay.drawer-phase .phase{
+ width:100%;
+ max-width:100%;
+ max-height:100%;
+ padding:clamp(8px,3cqh,22px) clamp(8px,3cqw,14px);
+}
+@supports not (width:1cqw){
+ .terminal-overlay .phase{width:min(84vw,440px);max-height:calc(100dvh - 32px)}
+ .terminal-overlay .phase-orbit{width:clamp(64px,24vw,148px);height:clamp(64px,24vw,148px)}
+}
+@media(max-height:520px){
+ .terminal-overlay .phase{display:flex;flex-direction:column;justify-content:center;gap:6px}
+ .terminal-overlay .phase-kicker{margin-bottom:4px}
+ .terminal-overlay .phase-orbit{margin-bottom:6px}
+ .terminal-overlay .terminal-progress{margin-top:7px}
+}
+
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style id="v2">
