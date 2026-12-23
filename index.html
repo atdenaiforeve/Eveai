@@ -344,6 +344,54 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 @keyframes drawerPulse{50%{filter:brightness(1.35)}}
 @keyframes orbitTilt{to{transform:rotate(360deg)}}
 @keyframes coreFlicker{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.8}}
+
+/* Final viewport alignment: one shared header/drawer measurement on every screen. */
+:root{--eve-topbar-height:50px;--eve-drawer-width:min(320px,86vw)}
+@media(max-width:600px){
+ :root{--eve-topbar-height:48px;--eve-drawer-width:min(290px,88vw)}
+}
+.header-tools{
+ top:var(--eve-topbar-height);
+ bottom:0;
+ height:auto;
+ max-height:calc(100dvh - var(--eve-topbar-height));
+ overflow-x:hidden;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+.drawer-backdrop.visible{inset:var(--eve-topbar-height) 0 0}
+.header-tools:has(> details[open]){
+ transform:none!important;
+ width:100vw!important;
+ max-width:100vw!important;
+ overflow:visible!important;
+}
+.updates-panel,.appearance-panel,.background-panel,.translation-panel,.transmission-panel{
+ inset:0!important;
+ width:100vw!important;
+ max-width:100vw!important;
+ height:100vh!important;
+ height:100dvh!important;
+ max-height:100vh!important;
+ max-height:100dvh!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+}
+.terminal-overlay.drawer-phase{
+ top:var(--eve-topbar-height);
+ right:auto;
+ bottom:0;
+ left:0;
+ inset:var(--eve-topbar-height) auto 0 0;
+ width:var(--eve-drawer-width);
+ max-width:var(--eve-drawer-width);
+ height:auto;
+ max-height:calc(100dvh - var(--eve-topbar-height));
+ box-sizing:border-box;
+ overflow-x:hidden;
+ overflow-y:auto;
+}
+
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style id="v2">
