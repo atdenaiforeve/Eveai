@@ -915,19 +915,35 @@ connect();
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function rain(host,color,on){
  const c=document.createElement("canvas");c.className="fx-rain";host.prepend(c);
- const g=c.getContext("2d");let y=[];
- setInterval(()=>{if(still||!on())return;
-  if(c.width!==c.clientWidth||c.height!==c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight;y=Array.from({length:Math.ceil(c.width/16)},()=>Math.random()*c.height)}
-  g.globalCompositeOperation="destination-out";g.fillStyle="#0003";g.fillRect(0,0,c.width,c.height);
-  g.globalCompositeOperation="source-over";g.fillStyle=color();g.font="14px monospace";
-  y.forEach((v,i)=>{g.fillText(cipherSymbols[Math.random()*26|0],i*16,v);y[i]=v>c.height&&Math.random()>.96?0:v+16});
- },60);
+ const g=c.getContext("2d");let y=[],frame=0,last=0;
+ function draw(now){
+  if(still||!on()){frame=0;return;}
+  if(now-last>=60){
+   if(c.width!==c.clientWidth||c.height!==c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight;y=Array.from({length:Math.ceil(c.width/16)},()=>Math.random()*c.height)}
+   g.globalCompositeOperation="destination-out";g.fillStyle="#0003";g.fillRect(0,0,c.width,c.height);
+   g.globalCompositeOperation="source-over";g.fillStyle=color();g.font="14px monospace";
+   y.forEach((v,i)=>{g.fillText(cipherSymbols[Math.random()*26|0],i*16,v);y[i]=v>c.height&&Math.random()>.96?0:v+16});
+   last=now;
+  }
+  frame=requestAnimationFrame(draw);
+ }
+ function sync(){if(!still&&on()&&!frame){last=0;frame=requestAnimationFrame(draw)}}
+ new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:["class"]});
+ sync();
 }
 const o=document.getElementById("chapterOverlay"),t=document.getElementById("systemTerminal"),bar=document.getElementById("phaseBar");
 rain(o,()=>o.classList.contains("blue")?"#70d8ff":"#ff3d63",()=>o.classList.contains("active"));
 rain(t,()=>"#67ff9b",()=>t.classList.contains("active"));
 const pct=document.createElement("div");pct.className="fx-pct";bar.parentElement.after(pct);
-(function tick(){if(o.classList.contains("active"))pct.textContent=Math.min(100,Math.round(bar.offsetWidth/(bar.parentElement.clientWidth||1)*100))+"%";requestAnimationFrame(tick)})();
+let pctFrame=0;
+function tickPct(){
+ if(!o.classList.contains("active")){pctFrame=0;return;}
+ pct.textContent=Math.min(100,Math.round(bar.offsetWidth/(bar.parentElement.clientWidth||1)*100))+"%";
+ pctFrame=requestAnimationFrame(tickPct);
+}
+function syncPct(){if(o.classList.contains("active")&&!pctFrame)pctFrame=requestAnimationFrame(tickPct)}
+new MutationObserver(syncPct).observe(o,{attributes:true,attributeFilter:["class"]});
+syncPct();
 const list=document.getElementById("messages");
 const mark=()=>list.querySelectorAll(".message").forEach(m=>{if(m.querySelector(".message-label")?.textContent.startsWith("PHANTOM"))m.classList.add("phantom")});
 new MutationObserver(mark).observe(list,{childList:true});mark();
