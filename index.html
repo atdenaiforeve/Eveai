@@ -700,7 +700,6 @@ function connect(){
   if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);data.messages.filter(x=>x.role==="operator").forEach(x=>sendReceipt(x.id));checkPhantomTransmission();deliverPending();chat.scrollTop=chat.scrollHeight}
   if(data.type==="message"){renderMessage(data.message);checkPhantomTransmission();if(data.message&&data.message.role==="operator")sendReceipt(data.message.id)}
   if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
-  if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
   if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent="Delivered"}
   if(data.type==="clear"){messages.replaceChildren();seen.clear();lastRenderedTimestamp=0;welcome.style.display="flex";}
   if(data.type==="presence")setStatus(data.operator?"Operator online":"Connected — waiting for operator",true);
