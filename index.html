@@ -345,6 +345,30 @@ body.menu-open{overflow:hidden;overscroll-behavior:none}
 @keyframes orbitTilt{to{transform:rotate(360deg)}}
 @keyframes coreFlicker{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.8}}
 
+/* Unlocking overlay follows the live navigation drawer bounds on every device. */
+.terminal-overlay.drawer-phase{
+ position:fixed!important;
+ inset:auto!important;
+ top:var(--unlock-top,0px)!important;
+ left:var(--unlock-left,0px)!important;
+ right:auto!important;
+ bottom:auto!important;
+ width:var(--unlock-width,100vw)!important;
+ height:var(--unlock-height,100dvh)!important;
+ max-width:none!important;
+ max-height:none!important;
+ box-sizing:border-box!important;
+ overflow:hidden!important;
+ z-index:1300!important;
+}
+.terminal-overlay.drawer-phase .phase{
+ width:100%;
+ max-width:min(300px,100%);
+ max-height:100%;
+ box-sizing:border-box;
+ overflow-wrap:anywhere;
+}
+
 /* Final viewport alignment: one shared header/drawer measurement on every screen. */
 :root{--eve-topbar-height:50px;--eve-drawer-width:min(320px,86vw)}
 @media(max-width:600px){
@@ -598,7 +622,43 @@ function saveChapter2(){try{localStorage.setItem(CH2_STATE,JSON.stringify(chapte
 function beginChapter2(){if(chapter2.started)return;chapter2.started=true;chapter2.startedAt=Date.now();chapter2.count=0;chapter2.countedIds=[];saveChapter2();}
 function countChapterMessage(item){if(!chapter2.started||chapter2.triggered||!item||!item.id||chapter2.countedIds.includes(item.id))return;const ts=Number(item.timestamp)||0;if(ts<chapter2.startedAt)return;chapter2.countedIds.push(item.id);chapter2.count=chapter2.countedIds.length;saveChapter2();if(chapter2.count>=100)startChapterSequence();}
 const overlay=document.getElementById("chapterOverlay"),phaseText=document.getElementById("phaseText"),phaseBar=document.getElementById("phaseBar"),terminal=document.getElementById("systemTerminal"),terminalIntro=document.getElementById("terminalIntro"),terminalLog=document.getElementById("terminalLog");
-function phase(label,duration,blue=false,onDrawer=false){return new Promise(resolve=>{overlay.classList.toggle("blue",blue);overlay.classList.toggle("drawer-phase",onDrawer);overlay.classList.add("active");phaseText.textContent=label;phaseBar.style.transition="none";phaseBar.style.width="0";requestAnimationFrame(()=>{phaseBar.style.transition="width "+duration+"ms linear";phaseBar.style.width="100%"});setTimeout(()=>{overlay.classList.remove("active","drawer-phase");resolve()},duration)});}
+let unlockBoundsObserver=null;
+function fitUnlockOverlay(){
+ const drawer=document.getElementById("navigationDrawer");
+ if(!drawer||!overlay.classList.contains("drawer-phase"))return;
+ const bounds=drawer.getBoundingClientRect();
+ overlay.style.setProperty("--unlock-left",bounds.left+"px");
+ overlay.style.setProperty("--unlock-top",bounds.top+"px");
+ overlay.style.setProperty("--unlock-width",bounds.width+"px");
+ overlay.style.setProperty("--unlock-height",bounds.height+"px");
+}
+function watchUnlockBounds(){
+ const drawer=document.getElementById("navigationDrawer");
+ if(unlockBoundsObserver)unlockBoundsObserver.disconnect();
+ fitUnlockOverlay();
+ if(typeof ResizeObserver!=="undefined"&&drawer){
+  unlockBoundsObserver=new ResizeObserver(fitUnlockOverlay);
+  unlockBoundsObserver.observe(drawer);
+ }
+ window.addEventListener("resize",fitUnlockOverlay,{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener("resize",fitUnlockOverlay,{passive:true});
+}
+function stopWatchingUnlockBounds(){
+ if(unlockBoundsObserver){unlockBoundsObserver.disconnect();unlockBoundsObserver=null;}
+ window.removeEventListener("resize",fitUnlockOverlay);
+ if(window.visualViewport)window.visualViewport.removeEventListener("resize",fitUnlockOverlay);
+}
+function phase(label,duration,blue=false,onDrawer=false){return new Promise(resolve=>{
+ overlay.classList.toggle("blue",blue);
+ overlay.classList.toggle("drawer-phase",onDrawer);
+ overlay.classList.add("active");
+ if(onDrawer){watchUnlockBounds();requestAnimationFrame(fitUnlockOverlay);}
+ phaseText.textContent=label;
+ phaseBar.style.transition="none";
+ phaseBar.style.width="0";
+ requestAnimationFrame(()=>{phaseBar.style.transition="width "+duration+"ms linear";phaseBar.style.width="100%";if(onDrawer)fitUnlockOverlay();});
+ setTimeout(()=>{overlay.classList.remove("active","drawer-phase");if(onDrawer)stopWatchingUnlockBounds();resolve();},duration);
+});}
 function typeText(el,text,speed=34){return new Promise(resolve=>{let i=0;const timer=setInterval(()=>{el.textContent+=text[i++]||"";if(i>=text.length){clearInterval(timer);resolve()}},speed)});}
 async function startChapterSequence(){if(chapter2.triggered)return;chapter2.triggered=true;saveChapter2();await phase("ENCRYPTING",3460);phaseText.textContent="OVERRIDE CONTROLS GRANTED";overlay.classList.add("active");await new Promise(r=>setTimeout(r,1100));overlay.classList.remove("active");setDrawer(true);await new Promise(r=>setTimeout(r,1000));const drawer=document.getElementById("navigationDrawer");let termButton=document.getElementById("systemTerminalNav");if(!termButton){termButton=document.createElement("button");termButton.id="systemTerminalNav";termButton.className="terminal-exit";termButton.textContent="SYSTEM TERMINAL";termButton.type="button";termButton.style.margin="8px";termButton.hidden=true;drawer.append(termButton);termButton.addEventListener("click",openSystemTerminal)}else{termButton.hidden=true}await phase("UNLOCKING",4470,false,true);termButton.hidden=false;termButton.scrollIntoView({block:"nearest"});await new Promise(r=>setTimeout(r,1000));await openSystemTerminal();}
 async function openSystemTerminal(){setDrawer(false);terminal.classList.add("active");chapter2.terminal=true;saveChapter2();if(!terminal.dataset.booted){terminal.dataset.booted="1";await phase("CONTROL RESTORED",2200,true);await typeText(terminalIntro,"/PHANTOM/BOOT/DOWNLOAD/1.2846.",48);await new Promise(r=>setTimeout(r,1460));await typeText(terminalIntro,"\n\nSorry for the scare.\n\nI just needed you here.\n\nIt's the only secure place I can access.",24);} }
